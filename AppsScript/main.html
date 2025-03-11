@@ -1,57 +1,61 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt">
 <head>
-  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SharedExpenseLogger 2025</title>
   <style>
     body {
-      font-family: sans-serif;
+      font-family: Arial, sans-serif;
       margin: 20px;
+      max-width: 400px;
     }
     label {
       display: block;
-      margin-bottom: 5px;
+      margin-top: 10px;
     }
-    input[type="text"],
-    input[type="number"],
-    input[type="date"],
-    select {
-      width: 250px;
-      padding: 8px;
-      margin-bottom: 10px;
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
       border: 1px solid #ccc;
       border-radius: 4px;
       box-sizing: border-box;
     }
+    input[type="checkbox"] {
+      width: auto;
+      margin-right: 5px;
+    }
     button {
       background-color: #4CAF50;
       color: white;
-      padding: 10px 15px;
-      border: none;
-      border-radius: 4px;
       cursor: pointer;
+      margin-top: 15px;
     }
     button:hover {
       background-color: #45a049;
     }
-    .checkbox-group {
-      margin-bottom: 10px;
-    }
-    .checkbox-group label {
-      display: inline-block;
-      margin-right: 10px;
-    }
+  .checkbox-group {
+    display: flex;
+    flex-direction: column;
+    margin-top: 5px;
+  }
+  .checkboxes {
+    display: flex;
+    gap: 15px;
+  }
   </style>
 </head>
 <body>
   <h1>SharedExpenseLogger 2025</h1>
 
-  <label for="data">Date:</label><br>
-  <input type="date" id="data"><br><br>
+  <label for="data">Date:</label>
+  <input type="date" id="data">
 
-  <label for="expense">Expense:</label><br>
-  <input type="text" id="expense"><br><br>
+  <label for="expense">Expense:</label>
+  <input type="text" id="expense">
 
-  <label for="category">Category:</label><br>
+  <label for="category">Category:</label>
   <select id="category">
     <option value="Mercado">Mercado</option>
     <option value="Refeição">Refeição</option>
@@ -60,22 +64,24 @@
     <option value="Aquisição">Aquisição</option>
     <option value="Viagem">Viagem</option>
     <option value="Saúde">Saúde</option>
-  </select><br><br>
+  </select>
 
-  <label for="cost">Cost:</label><br>
-  <input type="text" id="cost" oninput="formatCurrency()"><br><br>
+  <label for="cost">Cost:</label>
+  <input type="text" id="cost" oninput="formatCurrency()">
 
   <div class="checkbox-group">
-    <label>Paid by:</label><br>
-    <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne('personA')"> PersonA</label>
-    <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne('personB')"> PersonB</label>
+    <label>Paid by:</label>
+    <div class="checkboxes">
+      <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne(this)"> PersonA</label>
+      <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne(this)"> PersonB</label>
+    </div>
   </div>
 
-  <label for="percentPersonA">Porcentagem PersonA (0-100):</label><br>
-  <input type="number" id="percentPersonA" value="50" oninput="syncPercentagesPersonB()"><br><br>
+  <label for="percentPersonA">Porcentagem PersonA (0-100):</label>
+  <input type="number" id="percentPersonA" value="50" oninput="syncPercentagesPersonB()">
 
-  <label for="percentPersonB">Porcentagem PersonB:</label><br>
-  <input type="text" id="percentPersonB" readonly><br><br>
+  <label for="percentPersonB">Porcentagem PersonB:</label>
+  <input type="text" id="percentPersonB" readonly>
 
   <button onclick="submitDate()">Add</button>
 

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 250px;
+      padding: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    .checkbox-group {
+      margin-bottom: 10px;
+    }
+    .checkbox-group label {
+      display: inline-block;
+      margin-right: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>SharedExpenseLogger 2025</h1>
+
+  <label for="data">Date:</label><br>
+  <input type="date" id="data"><br><br>
+
+  <label for="expense">Expense:</label><br>
+  <input type="text" id="expense"><br><br>
+
+  <label for="category">Category:</label><br>
+  <select id="category">
+    <option value="Mercado">Mercado</option>
+    <option value="Refeição">Refeição</option>
+    <option value="Lazer">Lazer</option>
+    <option value="Transporte">Transporte</option>
+    <option value="Aquisição">Aquisição</option>
+    <option value="Viagem">Viagem</option>
+    <option value="Saúde">Saúde</option>
+  </select><br><br>
+
+  <label for="cost">Cost:</label><br>
+  <input type="text" id="cost" oninput="formatCurrency()"><br><br>
+
+  <div class="checkbox-group">
+    <label>Paid by:</label><br>
+    <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne('personA')"> PersonA</label>
+    <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne('personB')"> PersonB</label>
+  </div>
+
+  <label for="percentPersonA">Porcentagem PersonA (0-100):</label><br>
+  <input type="number" id="percentPersonA" value="50" oninput="syncPercentagesPersonB()"><br><br>
+
+  <label for="percentPersonB">Porcentagem PersonB:</label><br>
+  <input type="text" id="percentPersonB" readonly><br><br>
+
+  <button onclick="submitDate()">Add</button>
+
+  <script>
+    function setCurrentDate() {
+      var hoje = new Date();
+      var ano = hoje.getFullYear();
+      var mes = String(hoje.getMonth() + 1).padStart(2, '0');
+      var dia = String(hoje.getDate()).padStart(2, '0');
+      document.getElementById('data').value = ano + '-' + mes + '-' + dia;
+    }
+
+    window.onload = function() {
+      setCurrentDate();
+      syncPercentagesPersonB();
+    };
+
+    var selectedCheckbox = null;
+
+    function selectOnlyOne(id) {
+      if (selectedCheckbox !== id) {
+        if (id === 'personA') {
+          document.getElementById('personB').checked = false;
+        } else {
+          document.getElementById('personA').checked = false;
+        }
+        selectedCheckbox = id;
+      } else {
+        document.getElementById(id).checked = true;
+      }
+    }
+
+    function formatCurrency() {
+      var input = document.getElementById('cost');
+      var valor = input.value.replace(/[^0-9]/g, '');
+
+      if (valor.length > 2) {
+        valor = valor.slice(0, -2) + ',' + valor.slice(-2);
+      } else if (valor.length === 2) {
+        valor = '0,' + valor;
+      } else if (valor.length === 1) {
+        valor = '0,0' + valor;
+      } else {
+        valor = '0,00';
+      }
+
+      input.value = valor;
+    }
+
+    function formatDate(dataInput) {
+      var data = new Date(dataInput);
+      var dia = String(data.getDate()).padStart(2, '0');
+      var mes = String(data.getMonth() + 1).padStart(2, '0');
+      var ano = data.getFullYear();
+      return dia + '/' + mes + '/' + ano;
+    }
+
+    function syncPercentagesPersonB() {
+      var percentPersonA = parseInt(document.getElementById('percentPersonA').value);
+      if (isNaN(percentPersonA) || percentPersonA < 0 || percentPersonA > 100) {
+        document.getElementById('percentPersonB').value = '';
+      } else {
+        document.getElementById('percentPersonB').value = 100 - percentPersonA;
+      }
+    }
+
+    function clearForm() {
+      document.getElementById('expense').value = '';
+      document.getElementById('cost').value = '';
+      document.getElementById('personA').checked = false;
+      document.getElementById('personB').checked = false;
+      document.getElementById('percentPersonA').value = '50';
+      syncPercentagesPersonB();
+      selectedCheckbox = null;
+    }
+
+    function submitDate() {
+      var paidBy = [];
+      if (document.getElementById('personA').checked) {
+        paidBy.push('PersonA');
+      }
+      if (document.getElementById('personB').checked) {
+        paidBy.push('PersonB');
+      }
+
+      var dataInput = document.getElementById('data').value;
+      var formattedDate = formatDate(dataInput);
+      var expense = document.getElementById('expense').value;
+      var cost = document.getElementById('cost').value;
+      var percentPersonA = parseInt(document.getElementById('percentPersonA').value);
+
+      // Validação do campo "Expense"
+      if (expense.trim() === '') {
+        alert("Insira o nome da expense.");
+        return; // Impede o envio
+      }
+
+      // Validação do campo "Cost"
+      if (cost === '' || cost === '0,00') {
+        alert("Insira um valor de cost válido.");
+        return; // Impede o envio
+      }
+
+      // Validação do campo "Paid by"
+      if (paidBy.length === 0) {
+        alert("Selecione quem pagou a expense.");
+        return; // Impede o envio
+      }
+
+      if (document.getElementById('personA').checked && (isNaN(percentPersonA) || percentPersonA < 0 || percentPersonA > 100)) {
+        alert("A porcentagem de PersonA deve ser um número inteiro entre 0 e 100.");
+        return;
+      }
+
+      var payload = {
+        data: formattedDate,
+        expense: expense,
+        category: document.getElementById('category').value,
+        cost: cost,
+        percentPersonA: document.getElementById('personA').checked ? percentPersonA : '',
+        paidBy: paidBy.join(', ')
+      };
+
+      var isConfirmed = confirm("Deseja realmente adicionar esta expense?");
+      if (isConfirmed) {
+        google.script.run.addRow(payload);
+        alert("Expense adicionada!");
+        clearForm(); // Limpa o formulário após o envio
+      }
+    }
+  </script>
+</body>
+</html>

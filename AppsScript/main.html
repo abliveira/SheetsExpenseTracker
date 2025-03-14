@@ -148,6 +148,15 @@
         valor = '0,00';
       }
 
+      if (valor.includes(',')) {
+        var partes = valor.split(',');
+        partes[0] = partes[0].replace(/^0+/, '');
+        if (partes[0] === '') {
+          partes[0] = '0';
+        }
+        valor = partes.join(',');
+      }
+
       input.value = valor;
     }
 

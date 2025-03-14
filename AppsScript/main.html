@@ -35,15 +35,29 @@
     button:hover {
       background-color: #45a049;
     }
-  .checkbox-group {
-    display: flex;
-    flex-direction: column;
-    margin-top: 5px;
-  }
-  .checkboxes {
-    display: flex;
-    gap: 15px;
-  }
+    .checkbox-group {
+      display: flex;
+      flex-direction: column;
+      margin-top: 5px;
+    }
+    .checkboxes {
+      display: flex;
+      gap: 15px;
+    }
+    .divisao-container {
+    margin-top: 20px;
+    border-radius: 8px;
+    }
+    .divisao-container h3 {
+      margin-bottom: 10px;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    .porcentagem-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
   </style>
 </head>
 <body>
@@ -77,11 +91,17 @@
     </div>
   </div>
 
-  <label for="percentPersonA">Porcentagem PersonA (0-100):</label>
-  <input type="number" id="percentPersonA" value="50" oninput="syncPercentagesPersonB()">
+  <div class="divisao-container">
+    <h3>How should this expense be split?</h3>
+    
+    <div class="porcentagem-group">
+      <label for="percentPersonA">PersonA (%)</label>
+      <input type="number" id="percentPersonA" value="50" min="0" max="100" oninput="syncPercentages('personA')">
 
-  <label for="percentPersonB">Porcentagem PersonB:</label>
-  <input type="text" id="percentPersonB" readonly>
+      <label for="percentPersonB">PersonB (%)</label>
+      <input type="number" id="percentPersonB" value="50" min="0" max="100" oninput="syncPercentages('personB')">
+    </div>
+  </div>
 
   <button onclick="submitDate()">Add</button>
 
@@ -139,12 +159,19 @@
       return dia + '/' + mes + '/' + ano;
     }
 
-    function syncPercentagesPersonB() {
-      var percentPersonA = parseInt(document.getElementById('percentPersonA').value);
-      if (isNaN(percentPersonA) || percentPersonA < 0 || percentPersonA > 100) {
-        document.getElementById('percentPersonB').value = '';
+    function syncPercentages(source) {
+      let personAInput = document.getElementById('percentPersonA');
+      let personBInput = document.getElementById('percentPersonB');
+
+      let personAValor = parseInt(personAInput.value) || 0;
+      let personBValor = parseInt(personBInput.value) || 0;
+
+      if (source === 'personA') {
+        personBValor = 100 - personAValor;
+        personBInput.value = personBValor < 0 ? 0 : personBValor;
       } else {
-        document.getElementById('percentPersonB').value = 100 - percentPersonA;
+        personAValor = 100 - personBValor;
+        personAInput.value = personAValor < 0 ? 0 : personAValor;
       }
     }
 
@@ -173,22 +200,19 @@
       var cost = document.getElementById('cost').value;
       var percentPersonA = parseInt(document.getElementById('percentPersonA').value);
 
-      // Validação do campo "Expense"
       if (expense.trim() === '') {
         alert("Insira o nome da expense.");
-        return; // Impede o envio
+        return;
       }
 
-      // Validação do campo "Cost"
       if (cost === '' || cost === '0,00') {
         alert("Insira um valor de cost válido.");
-        return; // Impede o envio
+        return;
       }
 
-      // Validação do campo "Paid by"
       if (paidBy.length === 0) {
         alert("Selecione quem pagou a expense.");
-        return; // Impede o envio
+        return;
       }
 
       if (document.getElementById('personA').checked && (isNaN(percentPersonA) || percentPersonA < 0 || percentPersonA > 100)) {
@@ -209,7 +233,7 @@
       if (isConfirmed) {
         google.script.run.addRow(payload);
         alert("Expense adicionada!");
-        clearForm(); // Limpa o formulário após o envio
+        clearForm();
       }
     }
   </script>

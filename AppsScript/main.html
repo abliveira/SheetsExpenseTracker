@@ -98,8 +98,8 @@
   <div class="checkbox-group">
     <label>Paid by:</label>
     <div class="checkboxes">
-      <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne(this)"> PersonA</label>
-      <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne(this)"> PersonB</label>
+    <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne(this)"> PersonA</label>
+    <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne(this)"> PersonB</label>
     </div>
   </div>
 
@@ -133,16 +133,16 @@
 
     var selectedCheckbox = null;
 
-    function selectOnlyOne(id) {
-      if (selectedCheckbox !== id) {
-        if (id === 'personA') {
-          document.getElementById('personB').checked = false;
-        } else {
-          document.getElementById('personA').checked = false;
-        }
-        selectedCheckbox = id;
+    function selectOnlyOne(elemento) {
+      if (selectedCheckbox === elemento) {
+        elemento.checked = false;
+        selectedCheckbox = null;
       } else {
-        document.getElementById(id).checked = true;
+        if (selectedCheckbox) {
+          selectedCheckbox.checked = false;
+        }
+        elemento.checked = true;
+        selectedCheckbox = elemento;
       }
     }
 

@@ -7,8 +7,9 @@
   <style>
     body {
       font-family: Arial, sans-serif;
-      margin-left: 20px;
+      margin: 20px auto;
       max-width: 400px;
+      padding: 0 10px;
     }
     label {
       display: block;
@@ -62,9 +63,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      width: 100%;
     }
     .title-container img {
-      max-width: 400px;
+      max-width: 100%;
+      height: auto;
       margin-bottom: 10px;
     }
   </style>
@@ -72,7 +75,7 @@
 <body>
   <div class="title-container">
     <h1>SharedExpenseLogger 2025</h1>
-    <img src="https://i.pinimg.com/736x/2d/1c/47/2d1c47d24c98eb3b96eca7e71c741135.jpg" alt="Logo" style="max-width: 400px;" />
+    <img src="https://i.pinimg.com/736x/2d/1c/47/2d1c47d24c98eb3b96eca7e71c741135.jpg" alt="Logo" />
   </div>
 
   <label for="data">Date:</label>

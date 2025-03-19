@@ -244,6 +244,8 @@
       var expense = document.getElementById('expense').value;
       var cost = document.getElementById('cost').value;
       var percentPersonA = parseInt(document.getElementById('percentPersonA').value);
+      var percentPersonB = parseInt(document.getElementById('percentPersonB').value);
+
 
       if (expense.trim() === '') {
         alert("Insira o nome da expense.");
@@ -260,8 +262,8 @@
         return;
       }
 
-      if (document.getElementById('personA').checked && (isNaN(percentPersonA) || percentPersonA < 0 || percentPersonA > 100)) {
-        alert("A porcentagem de PersonA deve ser um número inteiro entre 0 e 100.");
+      if ((isNaN(percentPersonA) || percentPersonA < 0 || isNaN(percentPersonB) || percentPersonB < 0 ||percentPersonA > 100)) {
+        alert("A soma das porcentagens deve ser 100%.");
         return;
       }
 
@@ -270,7 +272,7 @@
         expense: expense,
         category: document.getElementById('category').value,
         cost: cost,
-        percentPersonA: document.getElementById('personA').checked ? percentPersonA : '',
+        percentPersonA: percentPersonA,
         paidBy: paidBy.join(', ')
       };
 

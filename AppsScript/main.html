@@ -32,6 +32,7 @@
       color: white;
       cursor: pointer;
       margin-top: 15px;
+      font-size: 16px;
     }
     button:hover {
       background-color: #45a049;
@@ -69,6 +70,20 @@
       max-width: 100%;
       height: auto;
       margin-bottom: 10px;
+    }
+    .spreadsheet-btn {
+      background-color: #007BFF;
+      color: white;
+      cursor: pointer;
+      margin-top: 10px;
+      border: none;
+      padding: 10px;
+      width: 100%;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+    .spreadsheet-btn:hover {
+      background-color: #0056b3;
     }
   </style>
 </head>
@@ -119,6 +134,8 @@
   </div>
 
   <button onclick="submitDate()">Add</button>
+
+  <button class="spreadsheet-btn" onclick="openSpreadsheet()">Ir para a Planilha</button>
 
   <script>
     function setCurrentDate() {
@@ -197,6 +214,10 @@
         personAValor = 100 - personBValor;
         personAInput.value = personAValor < 0 ? 0 : personAValor;
       }
+    }
+
+    function openSpreadsheet() {
+      window.open('https://docs.google.com/spreadsheets/d/1EpeV7eg-Gq0w81od-U0OPGO6gfv7zez9QBO7tlX8aiQ', '_blank');
     }
 
     function clearForm() {

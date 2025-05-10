@@ -85,6 +85,9 @@
     .spreadsheet-btn:hover {
       background-color: #0056b3;
     }
+    .payment-div {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -116,14 +119,21 @@
   <div class="checkbox-group">
     <label>Paid by:</label>
     <div class="checkboxes">
-    <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne(this)"> PersonA</label>
-    <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne(this)"> PersonB</label>
+      <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne(this)"> PersonA</label>
+      <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne(this)"> PersonB</label>
+      <label><input type="checkbox" id="both" value="Both" onclick="selectOnlyOne(this); togglePaymentDiv();"> Both</label>
     </div>
+  </div>
+
+  <div class="payment-div">
+    <label for="personAPaid">PersonA Paid:</label>
+    <input type="text" id="personAPaid" oninput="formatPersonAPaidCost()">
+    <label for="personBPaid">PersonB Paid:</label>
+    <input type="text" id="personBPaid" oninput="formatPersonBPaidCost()">
   </div>
 
   <div class="divisao-container">
     <h3>How should this expense be split?</h3>
-    
     <div class="porcentagem-group">
       <label for="percentPersonA">PersonA (%)</label>
       <input type="number" id="percentPersonA" value="50" min="0" max="100" oninput="syncPercentages('personA')">
@@ -135,7 +145,7 @@
 
   <button onclick="submitDate()">Add</button>
 
-  <button class="spreadsheet-btn" onclick="openSpreadsheet()">Ir para a Planilha</button>
+  <button class="spreadsheet-btn" onclick="openSpreadsheet()">Open Spreadsheet</button>
 
   <script>
     function setCurrentDate() {
@@ -168,6 +178,40 @@
 
     function formatCurrency() {
       var input = document.getElementById('cost');
+      var valor = input.value.replace(/[^0-9]/g, '');
+
+      if (valor.length > 2) {
+        valor = valor.slice(0, -2) + ',' + valor.slice(-2);
+      } else if (valor.length === 2) {
+        valor = '0,' + valor;
+      } else if (valor.length === 1) {
+        valor = '0,0' + valor;
+      } else {
+        valor = '0,00';
+      }
+
+      if (valor.includes(',')) {
+        var partes = valor.split(',');
+        partes[0] = partes[0].replace(/^0+/, '');
+        if (partes[0] === '') {
+          partes[0] = '0';
+        }
+        valor = partes.join(',');
+      }
+
+      input.value = valor;
+    }
+
+    function formatPersonAPaidCost() {
+      formatPaidAmount('personAPaid');
+    }
+
+    function formatPersonBPaidCost() {
+      formatPaidAmount('personBPaid');
+    }
+
+    function formatPaidAmount(id) {
+      var input = document.getElementById(id);
       var valor = input.value.replace(/[^0-9]/g, '');
 
       if (valor.length > 2) {
@@ -228,27 +272,79 @@
       document.getElementById('cost').value = '';
       document.getElementById('personA').checked = false;
       document.getElementById('personB').checked = false;
-      document.getElementById('percentPersonA').value = '50';
-      syncPercentagesPersonB();
+      document.getElementById('both').checked = false;
       selectedCheckbox = null;
+      var paymentDiv = document.querySelector('.payment-div');
+      paymentDiv.style.display = 'none';
+      document.getElementById('personAPaid').value = '';
+      document.getElementById('personBPaid').value = '';
+      document.getElementById('percentPersonA').value = '50';
+      document.getElementById('percentPersonB').value = '50';
+    }
+
+    function togglePaymentDiv() {
+      var bothCheckbox = document.getElementById('both');
+      var paymentDiv = document.querySelector('.payment-div');
+      var costInput = document.getElementById('cost');
+      var costValue = costInput.value;
+
+      if (bothCheckbox.checked) {
+        paymentDiv.style.display = 'block';
+        if (costValue.length > 0) {
+          var numericCost = parseFloat(costValue.replace(',', '.'));
+
+          var personAPaidInput = document.getElementById('personAPaid');
+          var personBPaidInput = document.getElementById('personBPaid');
+
+          var personAPaid = parseFloat(personAPaidInput.value.replace(',', '.')) || 0;
+          var personBPaid = parseFloat(personBPaidInput.value.replace(',', '.')) || 0;
+
+          if (personAPaid + personBPaid > numericCost) {
+            alert("A soma dos valores pagos não pode ser maior que o cost total.");
+            personAPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
+            personBPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
+          }
+
+          var metade = (numericCost / 2).toFixed(2).replace('.', ',');
+
+          if (personAPaidInput.value === '') {
+            personAPaidInput.value = metade;
+          }
+          if (personBPaidInput.value === '') {
+            personBPaidInput.value = metade;
+          }
+        }
+      } else {
+        paymentDiv.style.display = 'none';
+        document.getElementById('personAPaid').value = '';
+        document.getElementById('personBPaid').value = '';
+      }
     }
 
     function submitDate() {
       var paidBy = [];
-      if (document.getElementById('personA').checked) {
+      var personACheckbox = document.getElementById('personA');
+      var personBCheckbox = document.getElementById('personB');
+      var bothCheckbox = document.getElementById('both');
+      var personAPaid = document.getElementById('personAPaid').value;
+      var personBPaid = document.getElementById('personBPaid').value;
+
+      if (personACheckbox.checked) {
         paidBy.push('PersonA');
       }
-      if (document.getElementById('personB').checked) {
+      if (personBCheckbox.checked) {
         paidBy.push('PersonB');
+      }
+      if (bothCheckbox.checked) {
+        paidBy.push('Both');
       }
 
       var dataInput = document.getElementById('data').value;
       var formattedDate = formatDate(dataInput);
       var expense = document.getElementById('expense').value;
       var cost = document.getElementById('cost').value;
-      var percentPersonA = parseInt(document.getElementById('percentPersonA').value);
-      var percentPersonB = parseInt(document.getElementById('percentPersonB').value);
-
+      var percentPersonA = parseInt(document.getElementById('percentPersonA').value) / 100; 
+      var percentPersonB = parseInt(document.getElementById('percentPersonB').value) / 100;
 
       if (expense.trim() === '') {
         alert("Insira o nome da expense.");
@@ -265,8 +361,37 @@
         return;
       }
 
-      if ((isNaN(percentPersonA) || percentPersonA < 0 || isNaN(percentPersonB) || percentPersonB < 0 ||percentPersonA > 100)) {
-        alert("A soma das porcentagens deve ser 100%.");
+      if (bothCheckbox.checked) {
+        var personAPaid = parseFloat(document.getElementById('personAPaid').value.replace(',', '.')) || 0;
+        var personBPaid = parseFloat(document.getElementById('personBPaid').value.replace(',', '.')) || 0;
+        var numericCost = parseFloat(cost.replace(',', '.'));
+
+        if (personAPaid === '' || personAPaid === '0,00' || personBPaid === '' || personBPaid === '0,00'){
+          alert("Insira os valores pagos por PersonA e PersonB.");
+          return;
+        }
+        
+        if (personAPaid + personBPaid != numericCost) {
+          alert("A soma dos valores pagos não pode ser diferente do cost total.");
+          return;
+        }
+      }
+      else {
+        if (personACheckbox.checked) {
+          personAPaid = parseFloat(cost.replace(',', '.'));
+          personBPaid = 0;
+        } else if (personBCheckbox.checked) {
+          personAPaid = 0;
+          personBPaid = parseFloat(cost.replace(',', '.'));
+        }
+      }
+
+      if (personACheckbox.checked && (isNaN(percentPersonA) || percentPersonA < 0 || percentPersonA > 1)) {
+        alert("A porcentagem de PersonA deve ser um número entre 0 e 100.");
+        return;
+      }
+      if (personBCheckbox.checked && (isNaN(percentPersonB) || percentPersonB < 0 || percentPersonB > 1)) {
+        alert("A porcentagem de PersonB deve ser um número entre 0 e 100.");
         return;
       }
 
@@ -276,7 +401,10 @@
         category: document.getElementById('category').value,
         cost: cost,
         percentPersonA: percentPersonA,
-        paidBy: paidBy.join(', ')
+        percentPersonB: percentPersonB,
+        paidBy: paidBy.join(', '),
+        personAPaid: personAPaid,
+        personBPaid: personBPaid
       };
 
       var isConfirmed = confirm("Deseja realmente adicionar esta expense?");

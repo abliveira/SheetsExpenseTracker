@@ -121,8 +121,8 @@
   <div class="checkbox-group">
     <label>Paid by:</label>
     <div class="checkboxes">
-      <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne(this)"> PersonA</label>
-      <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne(this)"> PersonB</label>
+      <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne(this); togglePaymentDiv()"> PersonA</label>
+      <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne(this); togglePaymentDiv()"> PersonB</label>
       <label><input type="checkbox" id="both" value="Both" onclick="selectOnlyOne(this); togglePaymentDiv();"> Both</label>
     </div>
   </div>
@@ -286,6 +286,8 @@
 
     function togglePaymentDiv() {
       var bothCheckbox = document.getElementById('both');
+      var personACheckbox = document.getElementById('personA');
+      var personBCheckbox = document.getElementById('personB');
       var paymentDiv = document.querySelector('.payment-div');
       var costInput = document.getElementById('cost');
       var costValue = costInput.value;
@@ -318,8 +320,17 @@
         }
       } else {
         paymentDiv.style.display = 'none';
-        document.getElementById('personAPaid').value = '';
-        document.getElementById('personBPaid').value = '';
+        var zero = costValue ? '0,00' : '';
+        if (personACheckbox.checked) {
+          document.getElementById('personAPaid').value = costValue;
+          document.getElementById('personBPaid').value = zero;
+        } else if (personBCheckbox.checked) {
+          document.getElementById('personAPaid').value = zero;
+          document.getElementById('personBPaid').value = costValue;
+        } else {
+          document.getElementById('personAPaid').value = '';
+          document.getElementById('personBPaid').value = '';
+        }
       }
     }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SharedExpenseLogger 2025</title>
+  <title>Sheets Expense Tracker 2026</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -92,17 +92,17 @@
 </head>
 <body>
   <div class="title-container">
-    <h1>SharedExpenseLogger 2026</h1>
+    <h1>Sheets Expense Tracker 2026</h1>
     <img src="https://i.pinimg.com/1200x/f8/cf/df/f8cfdf8434186520f989a3495b493d0c.jpg" alt="Logo" />
   </div>
 
-  <label for="data">Date:</label>
-  <input type="date" id="data">
+  <label for="expenseDate">Data:</label>
+  <input type="date" id="expenseDate">
 
-  <label for="expense">Expense:</label>
+  <label for="expense">Despesa:</label>
   <input type="text" id="expense">
 
-  <label for="category">Category:</label>
+  <label for="category">Categoria:</label>
   <select id="category">
     <option value="Mercado">Mercado</option>
     <option value="Refeição">Refeição</option>
@@ -115,27 +115,27 @@
     <option value="Saúde">Saúde</option>
   </select>
 
-  <label for="cost">Cost:</label>
+  <label for="cost">Custo:</label>
   <input type="text" id="cost" oninput="formatCurrency()">
 
   <div class="checkbox-group">
-    <label>Paid by:</label>
+    <label>Pago por:</label>
     <div class="checkboxes">
       <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne(this); togglePaymentDiv()"> PersonA</label>
       <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne(this); togglePaymentDiv()"> PersonB</label>
-      <label><input type="checkbox" id="both" value="Both" onclick="selectOnlyOne(this); togglePaymentDiv();"> Both</label>
+      <label><input type="checkbox" id="both" value="Both" onclick="selectOnlyOne(this); togglePaymentDiv();"> Ambos</label>
     </div>
   </div>
 
   <div class="payment-div">
-    <label for="personAPaid">PersonA Paid:</label>
+    <label for="personAPaid">PersonA pagou:</label>
     <input type="text" id="personAPaid" oninput="formatPersonAPaidCost()">
-    <label for="personBPaid">PersonB Paid:</label>
+    <label for="personBPaid">PersonB pagou:</label>
     <input type="text" id="personBPaid" oninput="formatPersonBPaidCost()">
   </div>
 
   <div class="divisao-container">
-    <h3>How should this expense be split?</h3>
+    <h3>Como essa despesa deve ser dividida?</h3>
     <div class="porcentagem-group">
       <label for="percentPersonA">PersonA (%)</label>
       <input type="number" id="percentPersonA" value="50" min="0" max="100" oninput="syncPercentages('personA')">
@@ -145,17 +145,17 @@
     </div>
   </div>
 
-  <button onclick="submitDate()">Add</button>
+  <button onclick="submitExpense()">Adicionar</button>
 
-  <button class="spreadsheet-btn" onclick="openSpreadsheet()">Open Spreadsheet</button>
+  <button class="spreadsheet-btn" onclick="openSpreadsheet()">Abrir Planilha</button>
 
   <script>
     function setCurrentDate() {
-      var hoje = new Date();
-      var ano = hoje.getFullYear();
-      var mes = String(hoje.getMonth() + 1).padStart(2, '0');
-      var dia = String(hoje.getDate()).padStart(2, '0');
-      document.getElementById('data').value = ano + '-' + mes + '-' + dia;
+      var today = new Date();
+      var year = today.getFullYear();
+      var month = String(today.getMonth() + 1).padStart(2, '0');
+      var day = String(today.getDate()).padStart(2, '0');
+      document.getElementById('expenseDate').value = year + '-' + month + '-' + day;
     }
 
     window.onload = function() {
@@ -165,43 +165,43 @@
 
     var selectedCheckbox = null;
 
-    function selectOnlyOne(elemento) {
-      if (selectedCheckbox === elemento) {
-        elemento.checked = false;
+    function selectOnlyOne(element) {
+      if (selectedCheckbox === element) {
+        element.checked = false;
         selectedCheckbox = null;
       } else {
         if (selectedCheckbox) {
           selectedCheckbox.checked = false;
         }
-        elemento.checked = true;
-        selectedCheckbox = elemento;
+        element.checked = true;
+        selectedCheckbox = element;
       }
     }
 
     function formatCurrency() {
       var input = document.getElementById('cost');
-      var valor = input.value.replace(/[^0-9]/g, '');
+      var value = input.value.replace(/[^0-9]/g, '');
 
-      if (valor.length > 2) {
-        valor = valor.slice(0, -2) + ',' + valor.slice(-2);
-      } else if (valor.length === 2) {
-        valor = '0,' + valor;
-      } else if (valor.length === 1) {
-        valor = '0,0' + valor;
+      if (value.length > 2) {
+        value = value.slice(0, -2) + ',' + value.slice(-2);
+      } else if (value.length === 2) {
+        value = '0,' + value;
+      } else if (value.length === 1) {
+        value = '0,0' + value;
       } else {
-        valor = '0,00';
+        value = '0,00';
       }
 
-      if (valor.includes(',')) {
-        var partes = valor.split(',');
-        partes[0] = partes[0].replace(/^0+/, '');
-        if (partes[0] === '') {
-          partes[0] = '0';
+      if (value.includes(',')) {
+        var parts = value.split(',');
+        parts[0] = parts[0].replace(/^0+/, '');
+        if (parts[0] === '') {
+          parts[0] = '0';
         }
-        valor = partes.join(',');
+        value = parts.join(',');
       }
 
-      input.value = valor;
+      input.value = value;
     }
 
     function formatPersonAPaidCost() {
@@ -214,54 +214,54 @@
 
     function formatPaidAmount(id) {
       var input = document.getElementById(id);
-      var valor = input.value.replace(/[^0-9]/g, '');
+      var value = input.value.replace(/[^0-9]/g, '');
 
-      if (valor.length > 2) {
-        valor = valor.slice(0, -2) + ',' + valor.slice(-2);
-      } else if (valor.length === 2) {
-        valor = '0,' + valor;
-      } else if (valor.length === 1) {
-        valor = '0,0' + valor;
+      if (value.length > 2) {
+        value = value.slice(0, -2) + ',' + value.slice(-2);
+      } else if (value.length === 2) {
+        value = '0,' + value;
+      } else if (value.length === 1) {
+        value = '0,0' + value;
       } else {
-        valor = '0,00';
+        value = '0,00';
       }
 
-      if (valor.includes(',')) {
-        var partes = valor.split(',');
-        partes[0] = partes[0].replace(/^0+/, '');
-        if (partes[0] === '') {
-          partes[0] = '0';
+      if (value.includes(',')) {
+        var parts = value.split(',');
+        parts[0] = parts[0].replace(/^0+/, '');
+        if (parts[0] === '') {
+          parts[0] = '0';
         }
-        valor = partes.join(',');
+        value = parts.join(',');
       }
 
-      input.value = valor;
+      input.value = value;
     }
 
     function formatDate(dataInput) {
-      var partes = dataInput.split('-');
-      var data = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+      var parts = dataInput.split('-');
+      var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
 
-      var dia = String(data.getDate()).padStart(2, '0');
-      var mes = String(data.getMonth() + 1).padStart(2, '0');
-      var ano = data.getFullYear();
+      var day = String(date.getDate()).padStart(2, '0');
+      var month = String(date.getMonth() + 1).padStart(2, '0');
+      var year = date.getFullYear();
       
-      return `${dia}/${mes}/${ano}`;
+      return `${day}/${month}/${year}`;
     }
 
     function syncPercentages(source) {
       let personAInput = document.getElementById('percentPersonA');
       let personBInput = document.getElementById('percentPersonB');
 
-      let personAValor = parseInt(personAInput.value) || 0;
-      let personBValor = parseInt(personBInput.value) || 0;
+      let personAValue = parseInt(personAInput.value) || 0;
+      let personBValue = parseInt(personBInput.value) || 0;
 
       if (source === 'personA') {
-        personBValor = 100 - personAValor;
-        personBInput.value = personBValor < 0 ? 0 : personBValor;
+        personBValue = 100 - personAValue;
+        personBInput.value = personBValue < 0 ? 0 : personBValue;
       } else {
-        personAValor = 100 - personBValor;
-        personAInput.value = personAValor < 0 ? 0 : personAValor;
+        personAValue = 100 - personBValue;
+        personAInput.value = personAValue < 0 ? 0 : personAValue;
       }
     }
 
@@ -304,18 +304,18 @@
           var personBPaid = parseFloat(personBPaidInput.value.replace(',', '.')) || 0;
 
           if (personAPaid + personBPaid > numericCost) {
-            alert("A soma dos valores pagos não pode ser maior que o cost total.");
+            alert("A soma dos valores pagos não pode ser maior que o custo total.");
             personAPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
             personBPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
           }
 
-          var metade = (numericCost / 2).toFixed(2).replace('.', ',');
+          var half = (numericCost / 2).toFixed(2).replace('.', ',');
 
           if (personAPaidInput.value === '') {
-            personAPaidInput.value = metade;
+            personAPaidInput.value = half;
           }
           if (personBPaidInput.value === '') {
-            personBPaidInput.value = metade;
+            personBPaidInput.value = half;
           }
         }
       } else {
@@ -334,7 +334,7 @@
       }
     }
 
-    function submitDate() {
+    function submitExpense() {
       var paidBy = [];
       var personACheckbox = document.getElementById('personA');
       var personBCheckbox = document.getElementById('personB');
@@ -352,25 +352,25 @@
         paidBy.push('Both');
       }
 
-      var dataInput = document.getElementById('data').value;
-      var formattedDate = formatDate(dataInput);
+      var dateInput = document.getElementById('expenseDate').value;
+      var formattedDate = formatDate(dateInput);
       var expense = document.getElementById('expense').value;
       var cost = document.getElementById('cost').value;
       var percentPersonA = parseInt(document.getElementById('percentPersonA').value) / 100; 
       var percentPersonB = parseInt(document.getElementById('percentPersonB').value) / 100;
 
       if (expense.trim() === '') {
-        alert("Insira o nome da expense.");
+        alert("Insira o nome da despesa.");
         return;
       }
 
       if (cost === '' || cost === '0,00') {
-        alert("Insira um valor de cost válido.");
+        alert("Insira um custo válido.");
         return;
       }
 
       if (paidBy.length === 0) {
-        alert("Selecione quem pagou a expense.");
+        alert("Selecione quem pagou a despesa.");
         return;
       }
 
@@ -385,7 +385,7 @@
         }
         
         if (personAPaid + personBPaid != numericCost) {
-          alert("A soma dos valores pagos não pode ser diferente do cost total.");
+          alert("A soma dos valores pagos não pode ser diferente do custo total.");
           return;
         }
       }
@@ -409,7 +409,7 @@
       }
 
       var payload = {
-        data: formattedDate,
+        expenseDate: formattedDate,
         expense: expense,
         category: document.getElementById('category').value,
         cost: cost,
@@ -420,10 +420,10 @@
         personBPaid: personBPaid
       };
 
-      var isConfirmed = confirm("Deseja realmente adicionar esta expense?");
+      var isConfirmed = confirm("Deseja realmente adicionar esta despesa?");
       if (isConfirmed) {
         google.script.run.addRow(payload);
-        alert("Expense adicionada!");
+        alert("Despesa adicionada!");
         clearForm();
       }
     }

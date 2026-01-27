@@ -88,26 +88,34 @@
     .payment-div {
       display: none;
     }
-  </style>
+</style>
+<script>
+  var categoryConfig = JSON.parse('<?= categoryConfigJson ?>');
+</script>
 </head>
 <body>
   <div class="title-container">
-    <h1><?= projectConfig.projectName ?></h1>
+<h1><?= projectConfig.projectName ?></h1>
     <img src="<?= projectConfig.imageUrl ?>" alt="Image" />
   </div>
 
-  <label for="expenseDate">Data:</label>
+<label for="expenseDate">Data:</label>
   <input type="date" id="expenseDate">
+
+<label for="category">Categoria:</label>
+<select id="category" onchange="updateSubcategories()">
+    <? for (var i = 0; i < categoryConfig.length; i++) { ?>
+    <option value="<?= categoryConfig[i].name ?>" <? if (i === 0) { ?>selected<? } ?>><?= categoryConfig[i].name ?></option>
+    <? } ?>
+  </select>
+  
+  <label for="subcategory">Subcategoria:</label>
+  <select id="subcategory">
+    <option value="">Selecione uma subcategoria</option>
+  </select>
 
   <label for="expense">Despesa:</label>
   <input type="text" id="expense">
-
-  <label for="category">Categoria:</label>
-  <select id="category">
-    <? for (var i = 0; i < categoryConfig.length; i++) { ?>
-    <option value="<?= categoryConfig[i] ?>"><?= categoryConfig[i] ?></option>
-    <? } ?>
-  </select>
 
   <label for="cost">Custo:</label>
   <input type="text" id="cost" oninput="formatCurrency()">
@@ -117,7 +125,7 @@
     <div class="checkboxes">
       <label><input type="checkbox" id="userA" value="<?= userConfig.userA ?>" onclick="selectOnlyOne(this); togglePaymentDiv()"> <?= userConfig.userA ?></label>
       <label><input type="checkbox" id="userB" value="<?= userConfig.userB ?>" onclick="selectOnlyOne(this); togglePaymentDiv()"> <?= userConfig.userB ?></label>
-      <label><input type="checkbox" id="both" value="Both" onclick="selectOnlyOne(this); togglePaymentDiv();"> Ambos</label>
+<label><input type="checkbox" id="both" value="Both" onclick="selectOnlyOne(this); togglePaymentDiv();"> Ambos</label>
     </div>
   </div>
 
@@ -144,7 +152,7 @@
   <button class="spreadsheet-btn" onclick="openSpreadsheet()">Abrir Planilha</button>
 
   <script>
-    function setCurrentDate() {
+function setCurrentDate() {
       var today = new Date();
       var year = today.getFullYear();
       var month = String(today.getMonth() + 1).padStart(2, '0');
@@ -152,9 +160,12 @@
       document.getElementById('expenseDate').value = year + '-' + month + '-' + day;
     }
 
-    window.onload = function() {
+window.onload = function() {
       setCurrentDate();
-      syncPercentagesUserB();
+      // Directly update subcategories on load with a delay
+      setTimeout(function() {
+        updateSubcategories();
+      }, 500);
     };
 
     var selectedCheckbox = null;
@@ -243,7 +254,7 @@
       return `${day}/${month}/${year}`;
     }
 
-    function syncPercentages(source) {
+function syncPercentages(source) {
       let userAInput = document.getElementById('percentUserA');
       let userBInput = document.getElementById('percentUserB');
 
@@ -259,11 +270,39 @@
       }
     }
 
-    function openSpreadsheet() {
-      window.open('https://docs.google.com/spreadsheets/d/1nrVfRBtArEcR9v8UqjBvp_JQz_LNi_oP1FrRSYhEuzY/', '_blank');
+function openSpreadsheet() {
+      window.open('<?= projectConfig.sheetUrl ?>');
+
     }
 
-    function clearForm() {
+function updateSubcategories() {
+      var categorySelect = document.getElementById('category');
+      var subcategorySelect = document.getElementById('subcategory');
+      var selectedCategory = categorySelect.options[categorySelect.selectedIndex].value;
+      
+      // Clear existing options
+      subcategorySelect.innerHTML = '<option value="">Selecione uma subcategoria</option>';
+      
+      // Find the selected category in the config
+      for (var i = 0; i < categoryConfig.length; i++) {
+        // Use toString() to ensure both values are strings for comparison
+        if (categoryConfig[i].name.toString() === selectedCategory.toString()) {
+          // Add subcategory options if they exist
+          if (categoryConfig[i].subcategories && categoryConfig[i].subcategories.length > 0) {
+            for (var j = 0; j < categoryConfig[i].subcategories.length; j++) {
+              var option = document.createElement('option');
+              option.value = categoryConfig[i].subcategories[j];
+              option.text = categoryConfig[i].subcategories[j];
+              subcategorySelect.appendChild(option);
+            }
+          }
+          break;
+        }
+      }
+    }
+
+
+function clearForm() {
       document.getElementById('expense').value = '';
       document.getElementById('cost').value = '';
       document.getElementById('userA').checked = false;
@@ -278,7 +317,7 @@
       document.getElementById('percentUserB').value = '50';
     }
 
-    function togglePaymentDiv() {
+function togglePaymentDiv() {
       var bothCheckbox = document.getElementById('both');
       var userACheckbox = document.getElementById('userA');
       var userBCheckbox = document.getElementById('userB');
@@ -328,7 +367,7 @@
       }
     }
 
-    function submitExpense() {
+function submitExpense() {
       var paidBy = [];
       var userACheckbox = document.getElementById('userA');
       var userBCheckbox = document.getElementById('userB');
@@ -394,20 +433,21 @@
       }
 
       if (userACheckbox.checked && (isNaN(percentUserA) || percentUserA < 0 || percentUserA > 1)) {
-        alert("A porcentagem de UserA deve ser um número entre 0 e 100.");
+        alert("A porcentagem do Usuário A deve ser um número entre 0 e 100.");
         return;
       }
       if (userBCheckbox.checked && (isNaN(percentUserB) || percentUserB < 0 || percentUserB > 1)) {
-        alert("A porcentagem de UserB deve ser um número entre 0 e 100.");
+        alert("A porcentagem do Usuário B deve ser um número entre 0 e 100.");
         return;
       }
 
-      var payload = {
+var payload = {
         expenseDate: formattedDate,
         expense: expense,
         category: document.getElementById('category').value,
+        subcategory: document.getElementById('subcategory').value,
         cost: cost,
-        percentUserA: percentUserA,
+       percentUserA: percentUserA,
         percentUserB: percentUserB,
         paidBy: paidBy.join(', '),
         userAPaid: userAPaid,

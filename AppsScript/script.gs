@@ -1,13 +1,23 @@
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('main');
+
+  var projectConfig = PROJECT_CONFIG;
+  var userConfig = USER_CONFIG;
+  var categoryConfig = CATEGORY_CONFIG;
+  
+  var template = HtmlService.createTemplateFromFile('main');
+  template.projectConfig = projectConfig;
+  template.userConfig = userConfig;
+  template.categoryConfig = categoryConfig;
+  
+  return template.evaluate();
 }
 
 function addRow(payload) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
   var sheet1 = ss.getSheetByName('Lista de Despesas');
-  sheet1.appendRow([payload.data, payload.expense, payload.category, payload.cost, payload.paidBy, payload.percentPersonA, payload.percentPersonB, payload.personAPaid, payload.personBPaid]);
+  sheet1.appendRow([payload.data, payload.expense, payload.category, payload.cost, payload.paidBy, payload.percentUserA, payload.percentUserB, payload.userAPaid, payload.userBPaid]);
   
   var sheet2 = ss.getSheetByName('Historico de Adição');
-  sheet2.appendRow([payload.expenseDate, payload.expense, payload.category, payload.cost, payload.paidBy, payload.percentPersonA, payload.percentPersonB, payload.personAPaid, payload.personBPaid]);
+  sheet2.appendRow([payload.expenseDate, payload.expense, payload.category, payload.cost, payload.paidBy, payload.percentUserA, payload.percentUserB, payload.userAPaid, payload.userBPaid]);
 }

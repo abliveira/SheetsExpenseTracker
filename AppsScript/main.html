@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sheets Expense Tracker 2026</title>
+  <title><?= projectConfig.projectName ?></title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -92,8 +92,8 @@
 </head>
 <body>
   <div class="title-container">
-    <h1>Sheets Expense Tracker 2026</h1>
-    <img src="https://i.pinimg.com/1200x/f8/cf/df/f8cfdf8434186520f989a3495b493d0c.jpg" alt="Logo" />
+    <h1><?= projectConfig.projectName ?></h1>
+    <img src="<?= projectConfig.imageUrl ?>" alt="Image" />
   </div>
 
   <label for="expenseDate">Data:</label>
@@ -104,15 +104,9 @@
 
   <label for="category">Categoria:</label>
   <select id="category">
-    <option value="Mercado">Mercado</option>
-    <option value="Refeição">Refeição</option>
-    <option value="Lazer">Lazer</option>
-    <option value="Transporte">Transporte</option>
-    <option value="Aquisição">Aquisição</option>
-    <option value="Aquisição para Casa">Aquisição para Casa</option>
-    <option value="Contas da Casa">Contas da Casa</option>
-    <option value="Viagem">Viagem</option>
-    <option value="Saúde">Saúde</option>
+    <? for (var i = 0; i < categoryConfig.length; i++) { ?>
+    <option value="<?= categoryConfig[i] ?>"><?= categoryConfig[i] ?></option>
+    <? } ?>
   </select>
 
   <label for="cost">Custo:</label>
@@ -121,27 +115,27 @@
   <div class="checkbox-group">
     <label>Pago por:</label>
     <div class="checkboxes">
-      <label><input type="checkbox" id="personA" value="PersonA" onclick="selectOnlyOne(this); togglePaymentDiv()"> PersonA</label>
-      <label><input type="checkbox" id="personB" value="PersonB" onclick="selectOnlyOne(this); togglePaymentDiv()"> PersonB</label>
+      <label><input type="checkbox" id="userA" value="<?= userConfig.userA ?>" onclick="selectOnlyOne(this); togglePaymentDiv()"> <?= userConfig.userA ?></label>
+      <label><input type="checkbox" id="userB" value="<?= userConfig.userB ?>" onclick="selectOnlyOne(this); togglePaymentDiv()"> <?= userConfig.userB ?></label>
       <label><input type="checkbox" id="both" value="Both" onclick="selectOnlyOne(this); togglePaymentDiv();"> Ambos</label>
     </div>
   </div>
 
   <div class="payment-div">
-    <label for="personAPaid">PersonA pagou:</label>
-    <input type="text" id="personAPaid" oninput="formatPersonAPaidCost()">
-    <label for="personBPaid">PersonB pagou:</label>
-    <input type="text" id="personBPaid" oninput="formatPersonBPaidCost()">
+    <label for="userAPaid"><?= userConfig.userA ?> pagou:</label>
+    <input type="text" id="userAPaid" oninput="formatUserAPaidCost()">
+    <label for="userBPaid"><?= userConfig.userB ?> pagou:</label>
+    <input type="text" id="userBPaid" oninput="formatUserBPaidCost()">
   </div>
 
   <div class="divisao-container">
     <h3>Como essa despesa deve ser dividida?</h3>
     <div class="porcentagem-group">
-      <label for="percentPersonA">PersonA (%)</label>
-      <input type="number" id="percentPersonA" value="50" min="0" max="100" oninput="syncPercentages('personA')">
+      <label for="percentUserA"><?= userConfig.userA ?> (%)</label>
+      <input type="number" id="percentUserA" value="50" min="0" max="100" oninput="syncPercentages('userA')">
 
-      <label for="percentPersonB">PersonB (%)</label>
-      <input type="number" id="percentPersonB" value="50" min="0" max="100" oninput="syncPercentages('personB')">
+      <label for="percentUserB"><?= userConfig.userB ?> (%)</label>
+      <input type="number" id="percentUserB" value="50" min="0" max="100" oninput="syncPercentages('userB')">
     </div>
   </div>
 
@@ -160,7 +154,7 @@
 
     window.onload = function() {
       setCurrentDate();
-      syncPercentagesPersonB();
+      syncPercentagesUserB();
     };
 
     var selectedCheckbox = null;
@@ -204,12 +198,12 @@
       input.value = value;
     }
 
-    function formatPersonAPaidCost() {
-      formatPaidAmount('personAPaid');
+    function formatUserAPaidCost() {
+      formatPaidAmount('userAPaid');
     }
 
-    function formatPersonBPaidCost() {
-      formatPaidAmount('personBPaid');
+    function formatUserBPaidCost() {
+      formatPaidAmount('userBPaid');
     }
 
     function formatPaidAmount(id) {
@@ -250,18 +244,18 @@
     }
 
     function syncPercentages(source) {
-      let personAInput = document.getElementById('percentPersonA');
-      let personBInput = document.getElementById('percentPersonB');
+      let userAInput = document.getElementById('percentUserA');
+      let userBInput = document.getElementById('percentUserB');
 
-      let personAValue = parseInt(personAInput.value) || 0;
-      let personBValue = parseInt(personBInput.value) || 0;
+      let userAValue = parseInt(userAInput.value) || 0;
+      let userBValue = parseInt(userBInput.value) || 0;
 
-      if (source === 'personA') {
-        personBValue = 100 - personAValue;
-        personBInput.value = personBValue < 0 ? 0 : personBValue;
+      if (source === 'userA') {
+        userBValue = 100 - userAValue;
+        userBInput.value = userBValue < 0 ? 0 : userBValue;
       } else {
-        personAValue = 100 - personBValue;
-        personAInput.value = personAValue < 0 ? 0 : personAValue;
+        userAValue = 100 - userBValue;
+        userAInput.value = userAValue < 0 ? 0 : userAValue;
       }
     }
 
@@ -272,22 +266,22 @@
     function clearForm() {
       document.getElementById('expense').value = '';
       document.getElementById('cost').value = '';
-      document.getElementById('personA').checked = false;
-      document.getElementById('personB').checked = false;
+      document.getElementById('userA').checked = false;
+      document.getElementById('userB').checked = false;
       document.getElementById('both').checked = false;
       selectedCheckbox = null;
       var paymentDiv = document.querySelector('.payment-div');
       paymentDiv.style.display = 'none';
-      document.getElementById('personAPaid').value = '';
-      document.getElementById('personBPaid').value = '';
-      document.getElementById('percentPersonA').value = '50';
-      document.getElementById('percentPersonB').value = '50';
+      document.getElementById('userAPaid').value = '';
+      document.getElementById('userBPaid').value = '';
+      document.getElementById('percentUserA').value = '50';
+      document.getElementById('percentUserB').value = '50';
     }
 
     function togglePaymentDiv() {
       var bothCheckbox = document.getElementById('both');
-      var personACheckbox = document.getElementById('personA');
-      var personBCheckbox = document.getElementById('personB');
+      var userACheckbox = document.getElementById('userA');
+      var userBCheckbox = document.getElementById('userB');
       var paymentDiv = document.querySelector('.payment-div');
       var costInput = document.getElementById('cost');
       var costValue = costInput.value;
@@ -297,56 +291,56 @@
         if (costValue.length > 0) {
           var numericCost = parseFloat(costValue.replace(',', '.'));
 
-          var personAPaidInput = document.getElementById('personAPaid');
-          var personBPaidInput = document.getElementById('personBPaid');
+          var userAPaidInput = document.getElementById('userAPaid');
+          var userBPaidInput = document.getElementById('userBPaid');
 
-          var personAPaid = parseFloat(personAPaidInput.value.replace(',', '.')) || 0;
-          var personBPaid = parseFloat(personBPaidInput.value.replace(',', '.')) || 0;
+          var userAPaid = parseFloat(userAPaidInput.value.replace(',', '.')) || 0;
+          var userBPaid = parseFloat(userBPaidInput.value.replace(',', '.')) || 0;
 
-          if (personAPaid + personBPaid > numericCost) {
+          if (userAPaid + userBPaid > numericCost) {
             alert("A soma dos valores pagos não pode ser maior que o custo total.");
-            personAPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
-            personBPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
+            userAPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
+            userBPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
           }
 
           var half = (numericCost / 2).toFixed(2).replace('.', ',');
 
-          if (personAPaidInput.value === '') {
-            personAPaidInput.value = half;
+          if (userAPaidInput.value === '') {
+            userAPaidInput.value = half;
           }
-          if (personBPaidInput.value === '') {
-            personBPaidInput.value = half;
+          if (userBPaidInput.value === '') {
+            userBPaidInput.value = half;
           }
         }
       } else {
         paymentDiv.style.display = 'none';
         var zero = costValue ? '0,00' : '';
-        if (personACheckbox.checked) {
-          document.getElementById('personAPaid').value = costValue;
-          document.getElementById('personBPaid').value = zero;
-        } else if (personBCheckbox.checked) {
-          document.getElementById('personAPaid').value = zero;
-          document.getElementById('personBPaid').value = costValue;
+        if (userACheckbox.checked) {
+          document.getElementById('userAPaid').value = costValue;
+          document.getElementById('userBPaid').value = zero;
+        } else if (userBCheckbox.checked) {
+          document.getElementById('userAPaid').value = zero;
+          document.getElementById('userBPaid').value = costValue;
         } else {
-          document.getElementById('personAPaid').value = '';
-          document.getElementById('personBPaid').value = '';
+          document.getElementById('userAPaid').value = '';
+          document.getElementById('userBPaid').value = '';
         }
       }
     }
 
     function submitExpense() {
       var paidBy = [];
-      var personACheckbox = document.getElementById('personA');
-      var personBCheckbox = document.getElementById('personB');
+      var userACheckbox = document.getElementById('userA');
+      var userBCheckbox = document.getElementById('userB');
       var bothCheckbox = document.getElementById('both');
-      var personAPaid = document.getElementById('personAPaid').value;
-      var personBPaid = document.getElementById('personBPaid').value;
+      var userAPaid = document.getElementById('userAPaid').value;
+      var userBPaid = document.getElementById('userBPaid').value;
 
-      if (personACheckbox.checked) {
-        paidBy.push('PersonA');
+      if (userACheckbox.checked) {
+        paidBy.push('UserA');
       }
-      if (personBCheckbox.checked) {
-        paidBy.push('PersonB');
+      if (userBCheckbox.checked) {
+        paidBy.push('UserB');
       }
       if (bothCheckbox.checked) {
         paidBy.push('Both');
@@ -356,8 +350,8 @@
       var formattedDate = formatDate(dateInput);
       var expense = document.getElementById('expense').value;
       var cost = document.getElementById('cost').value;
-      var percentPersonA = parseInt(document.getElementById('percentPersonA').value) / 100; 
-      var percentPersonB = parseInt(document.getElementById('percentPersonB').value) / 100;
+      var percentUserA = parseInt(document.getElementById('percentUserA').value) / 100; 
+      var percentUserB = parseInt(document.getElementById('percentUserB').value) / 100;
 
       if (expense.trim() === '') {
         alert("Insira o nome da despesa.");
@@ -375,36 +369,36 @@
       }
 
       if (bothCheckbox.checked) {
-        var personAPaid = parseFloat(document.getElementById('personAPaid').value.replace(',', '.')) || 0;
-        var personBPaid = parseFloat(document.getElementById('personBPaid').value.replace(',', '.')) || 0;
+        var userAPaid = parseFloat(document.getElementById('userAPaid').value.replace(',', '.')) || 0;
+        var userBPaid = parseFloat(document.getElementById('userBPaid').value.replace(',', '.')) || 0;
         var numericCost = parseFloat(cost.replace(',', '.'));
 
-        if (personAPaid === '' || personAPaid === '0,00' || personBPaid === '' || personBPaid === '0,00'){
-          alert("Insira os valores pagos por PersonA e PersonB.");
+        if (userAPaid === '' || userAPaid === '0,00' || userBPaid === '' || userBPaid === '0,00'){
+          alert("Insira os valores pagos por UserA e UserB.");
           return;
         }
         
-        if (personAPaid + personBPaid != numericCost) {
+        if (userAPaid + userBPaid != numericCost) {
           alert("A soma dos valores pagos não pode ser diferente do custo total.");
           return;
         }
       }
       else {
-        if (personACheckbox.checked) {
-          personAPaid = parseFloat(cost.replace(',', '.'));
-          personBPaid = 0;
-        } else if (personBCheckbox.checked) {
-          personAPaid = 0;
-          personBPaid = parseFloat(cost.replace(',', '.'));
+        if (userACheckbox.checked) {
+          userAPaid = parseFloat(cost.replace(',', '.'));
+          userBPaid = 0;
+        } else if (userBCheckbox.checked) {
+          userAPaid = 0;
+          userBPaid = parseFloat(cost.replace(',', '.'));
         }
       }
 
-      if (personACheckbox.checked && (isNaN(percentPersonA) || percentPersonA < 0 || percentPersonA > 1)) {
-        alert("A porcentagem de PersonA deve ser um número entre 0 e 100.");
+      if (userACheckbox.checked && (isNaN(percentUserA) || percentUserA < 0 || percentUserA > 1)) {
+        alert("A porcentagem de UserA deve ser um número entre 0 e 100.");
         return;
       }
-      if (personBCheckbox.checked && (isNaN(percentPersonB) || percentPersonB < 0 || percentPersonB > 1)) {
-        alert("A porcentagem de PersonB deve ser um número entre 0 e 100.");
+      if (userBCheckbox.checked && (isNaN(percentUserB) || percentUserB < 0 || percentUserB > 1)) {
+        alert("A porcentagem de UserB deve ser um número entre 0 e 100.");
         return;
       }
 
@@ -413,11 +407,11 @@
         expense: expense,
         category: document.getElementById('category').value,
         cost: cost,
-        percentPersonA: percentPersonA,
-        percentPersonB: percentPersonB,
+        percentUserA: percentUserA,
+        percentUserB: percentUserB,
         paidBy: paidBy.join(', '),
-        personAPaid: personAPaid,
-        personBPaid: personBPaid
+        userAPaid: userAPaid,
+        userBPaid: userBPaid
       };
 
       var isConfirmed = confirm("Deseja realmente adicionar esta despesa?");

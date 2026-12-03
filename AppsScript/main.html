@@ -2,100 +2,239 @@
 <html lang="pt">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><?= projectConfig.projectName ?></title>
   <style>
+    :root {
+      --primary: #2e7d32;
+      --primary-dark: #1b5e20;
+      --border: #cfd4da;
+      --muted: #666;
+      --bg: #f5f6f8;
+      --card: #fff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
-      font-family: Arial, sans-serif;
-      margin: 20px auto;
-      max-width: 400px;
-      padding: 0 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0 auto;
+      max-width: 480px;
+      padding: 12px 14px calc(96px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: #222;
+      font-size: 16px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    header h1 {
+      font-size: 20px;
+      margin: 0;
+    }
+    header img {
+      max-height: 40px;
+      width: auto;
+    }
+    .link-btn {
+      width: auto;
+      margin: 0;
+      padding: 8px 12px;
+      min-height: 0;
+      background: none;
+      color: #1565c0;
+      border: 1px solid #1565c0;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 4px 14px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .card h3 {
+      font-size: 15px;
+      margin: 12px 0 0;
     }
     label {
       display: block;
-      margin-top: 10px;
+      margin-top: 12px;
+      font-size: 14px;
+      color: var(--muted);
     }
+    /* 16px font prevents iOS from zooming into fields */
     input, select, button {
       width: 100%;
-      padding: 10px;
-      margin-top: 5px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      box-sizing: border-box;
+      min-height: 46px;
+      padding: 10px 12px;
+      margin-top: 4px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: inherit;
+      background: #fff;
+      color: inherit;
     }
-    input[type="radio"] {
-      width: auto;
-      margin-right: 5px;
+    select {
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #888 50%), linear-gradient(135deg, #888 50%, transparent 50%);
+      background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+      background-size: 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 32px;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(46,125,50,0.15);
+    }
+    #cost {
+      font-size: 24px;
+      font-weight: 600;
     }
     button {
-      background-color: #4CAF50;
+      background-color: var(--primary);
       color: white;
+      border: none;
       cursor: pointer;
-      margin-top: 15px;
-      font-size: 16px;
+      font-weight: 600;
     }
-    button:hover {
-      background-color: #45a049;
-    }
-    .checkbox-group {
-      display: flex;
-      flex-direction: column;
-      margin-top: 5px;
-    }
-    .checkboxes {
-      display: flex;
-      gap: 15px;
-    }
-    .divisao-container {
-      margin-top: 20px;
-      border-radius: 8px;
-    }
-    .divisao-container h3 {
-      margin-bottom: 10px;
-      font-size: 16px;
-      font-weight: bold;
-    }
-    .porcentagem-group {
-      display: flex;
-      flex-direction: column;
+    button:active { filter: brightness(0.9); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .title-container {
+    /* Segmented control for "Pago por" */
+    .segmented {
       display: flex;
-      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .segmented label {
+      flex: 1;
+      margin: 0;
+    }
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+    }
+    .segmented span {
+      display: flex;
       align-items: center;
-      width: 100%;
+      justify-content: center;
+      min-height: 46px;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: #222;
+      font-size: 15px;
+      text-align: center;
     }
-    .title-container img {
-      max-width: 100%;
-      height: auto;
-      margin-bottom: 10px;
+    .segmented input:checked + span {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
     }
-    .spreadsheet-btn {
-      background-color: #007BFF;
-      color: white;
-      cursor: pointer;
+    .segmented input:focus-visible + span {
+      box-shadow: 0 0 0 3px rgba(46,125,50,0.3);
+    }
+    .payment-div { display: none; }
+    .quick-split {
+      display: flex;
+      gap: 6px;
       margin-top: 10px;
-      border: none;
-      padding: 10px;
+    }
+    .quick-split button {
+      min-height: 38px;
+      padding: 6px;
+      margin: 0;
+      background: #e8f5e9;
+      color: var(--primary-dark);
+      font-size: 14px;
+    }
+    /* Sticky action bar */
+    .action-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(255,255,255,0.96);
+      border-top: 1px solid #e3e3e3;
+      display: flex;
+      gap: 8px;
+      z-index: 900;
+    }
+    .action-bar > div {
+      display: flex;
+      gap: 8px;
       width: 100%;
-      border-radius: 4px;
-      font-size: 16px;
+      max-width: 452px;
+      margin: 0 auto;
     }
-    .spreadsheet-btn:hover {
-      background-color: #0056b3;
+    .action-bar button {
+      margin: 0;
+      min-height: 50px;
+      font-size: 17px;
     }
-    .payment-div {
-      display: none;
+    .secondary-btn {
+      background-color: #6c757d;
+      flex: 0 0 38%;
     }
+    .recent-container h3 { margin-bottom: 4px; }
+    .recent-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .recent-item:last-child { border-bottom: none; }
+    .recent-item.editing {
+      background-color: #fff8e1;
+      margin: 0 -14px;
+      padding: 10px 14px;
+    }
+    .recent-info {
+      flex: 1;
+      min-width: 0;
+      font-size: 15px;
+    }
+    .recent-info div {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .recent-info small { color: var(--muted); font-size: 13px; }
+    .recent-item button {
+      width: auto;
+      min-height: 40px;
+      margin: 0;
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+    .recent-item .delete-btn { background-color: #d9534f; }
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 20px;
-      transform: translateX(-50%) translateY(150%);
+      bottom: calc(84px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      width: max-content;
       max-width: 90%;
       padding: 12px 18px;
-      border-radius: 6px;
+      border-radius: 8px;
       color: white;
       font-size: 15px;
       opacity: 0;
@@ -108,51 +247,7 @@
       opacity: 1;
     }
     .toast.error { background-color: #d9534f; }
-    .toast.success { background-color: #4CAF50; }
-    button:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
-    .secondary-btn {
-      background-color: #6c757d;
-    }
-    .secondary-btn:hover {
-      background-color: #5a6268;
-    }
-    .recent-container {
-      margin-top: 25px;
-    }
-    .recent-container h3 {
-      font-size: 16px;
-      margin-bottom: 8px;
-    }
-    .recent-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 0;
-      border-bottom: 1px solid #eee;
-    }
-    .recent-item.editing {
-      background-color: #fff8e1;
-    }
-    .recent-info {
-      flex: 1;
-      min-width: 0;
-      font-size: 14px;
-    }
-    .recent-info small {
-      color: #666;
-    }
-    .recent-item button {
-      width: auto;
-      margin-top: 0;
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-    .recent-item .delete-btn {
-      background-color: #d9534f;
-    }
+    .toast.success { background-color: var(--primary); }
 </style>
 <script>
   var categoryConfig = <?!= categoryConfigJson ?>;
@@ -162,82 +257,106 @@
 </script>
 </head>
 <body>
-  <div class="title-container">
-<h1><?= projectConfig.projectName ?></h1>
+  <header>
+    <h1><?= projectConfig.projectName ?></h1>
     <? if (projectConfig.imageUrl) { ?>
-    <img src="<?= projectConfig.imageUrl ?>" alt="<?= projectConfig.projectName ?>" />
+    <img src="<?= projectConfig.imageUrl ?>" alt="" />
     <? } ?>
-  </div>
+    <button type="button" class="link-btn" onclick="openSpreadsheet()">Planilha</button>
+  </header>
 
-<label for="expenseDate">Data:</label>
-  <input type="date" id="expenseDate">
+  <div class="card">
+    <label for="expense">Despesa</label>
+    <input type="text" id="expense" list="expenseSuggestions" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" placeholder="Ex.: Mercado, Ifood..." onchange="applySuggestion()">
+    <datalist id="expenseSuggestions"></datalist>
 
-<label for="category">Categoria:</label>
-<select id="category" onchange="saveLastCategory(); updateSubcategories()">
-    <? for (var i = 0; i < categoryConfig.length; i++) { ?>
-    <option value="<?= categoryConfig[i].name ?>" <? if (i === 0) { ?>selected<? } ?>><?= categoryConfig[i].name ?></option>
-    <? } ?>
-  </select>
-  
-  <label for="subcategory">Subcategoria:</label>
-  <select id="subcategory">
-    <option value="">Selecione uma subcategoria</option>
-  </select>
-
-  <label for="expense">Despesa:</label>
-  <input type="text" id="expense" list="expenseSuggestions" autocomplete="off" onchange="applySuggestion()">
-  <datalist id="expenseSuggestions"></datalist>
-
-  <label for="cost">Custo:</label>
-  <input type="text" id="cost" inputmode="numeric" placeholder="0,00" oninput="formatMoneyInput('cost'); updatePaymentSplitIfBothChecked();">
-
-  <div class="checkbox-group">
-    <label>Pago por:</label>
-    <div class="checkboxes">
-      <label><input type="radio" name="paidBy" id="userA" value="<?= userConfig.userA ?>" onchange="togglePaymentDiv()"> <?= userConfig.userA ?></label>
-      <label><input type="radio" name="paidBy" id="userB" value="<?= userConfig.userB ?>" onchange="togglePaymentDiv()"> <?= userConfig.userB ?></label>
-<label><input type="radio" name="paidBy" id="both" value="Both" onchange="togglePaymentDiv()"> Ambos</label>
+    <div class="row">
+      <div>
+        <label for="cost">Custo (R$)</label>
+        <input type="text" id="cost" inputmode="numeric" enterkeyhint="done" placeholder="0,00" oninput="formatMoneyInput('cost'); updatePaymentSplitIfBothChecked();">
+      </div>
+      <div>
+        <label for="expenseDate">Data</label>
+        <input type="date" id="expenseDate">
+      </div>
     </div>
-  </div>
 
-  <label for="paymentMethod">Método de pagamento:</label>
-  <select id="paymentMethod" onchange="toggleCardSelect()">
-    <option value="">Selecione o método</option>
-  </select>
+    <label for="category">Categoria</label>
+    <select id="category" onchange="saveLastCategory(); updateSubcategories()">
+      <? for (var i = 0; i < categoryConfig.length; i++) { ?>
+      <option value="<?= categoryConfig[i].name ?>" <? if (i === 0) { ?>selected<? } ?>><?= categoryConfig[i].name ?></option>
+      <? } ?>
+    </select>
 
-  <div id="cardGroup" style="display:none">
-    <label for="card">Cartão:</label>
-    <select id="card">
-      <option value="">Selecione o cartão</option>
+    <label for="subcategory">Subcategoria</label>
+    <select id="subcategory">
+      <option value="">Selecione uma subcategoria</option>
     </select>
   </div>
 
-  <div class="payment-div">
-    <label for="userAPaid"><?= userConfig.userA ?> pagou:</label>
-    <input type="text" id="userAPaid" inputmode="numeric" oninput="updatePaymentDivision('userAPaid')">
-    <label for="userBPaid"><?= userConfig.userB ?> pagou:</label>
-    <input type="text" id="userBPaid" inputmode="numeric" oninput="updatePaymentDivision('userBPaid')">
-  </div>
+  <div class="card">
+    <label>Pago por</label>
+    <div class="segmented" role="radiogroup">
+      <label><input type="radio" name="paidBy" id="userA" value="<?= userConfig.userA ?>" onchange="togglePaymentDiv()"><span><?= userConfig.userA ?></span></label>
+      <label><input type="radio" name="paidBy" id="userB" value="<?= userConfig.userB ?>" onchange="togglePaymentDiv()"><span><?= userConfig.userB ?></span></label>
+      <label><input type="radio" name="paidBy" id="both" value="Both" onchange="togglePaymentDiv()"><span>Ambos</span></label>
+    </div>
 
-  <div class="divisao-container">
-    <h3>Como essa despesa deve ser dividida?</h3>
-    <div class="porcentagem-group">
-      <label for="percentUserA"><?= userConfig.userA ?> (%)</label>
-      <input type="number" id="percentUserA" value="50" min="0" max="100" oninput="syncPercentages('userA')">
+    <div class="payment-div">
+      <div class="row">
+        <div>
+          <label for="userAPaid"><?= userConfig.userA ?> pagou</label>
+          <input type="text" id="userAPaid" inputmode="numeric" oninput="updatePaymentDivision('userAPaid')">
+        </div>
+        <div>
+          <label for="userBPaid"><?= userConfig.userB ?> pagou</label>
+          <input type="text" id="userBPaid" inputmode="numeric" oninput="updatePaymentDivision('userBPaid')">
+        </div>
+      </div>
+    </div>
 
-      <label for="percentUserB"><?= userConfig.userB ?> (%)</label>
-      <input type="number" id="percentUserB" value="50" min="0" max="100" oninput="syncPercentages('userB')">
+    <label for="paymentMethod">Método de pagamento</label>
+    <select id="paymentMethod" onchange="toggleCardSelect()">
+      <option value="">Selecione o método</option>
+    </select>
+
+    <div id="cardGroup" style="display:none">
+      <label for="card">Cartão</label>
+      <select id="card">
+        <option value="">Selecione o cartão</option>
+      </select>
     </div>
   </div>
 
-  <button id="submitBtn" onclick="submitExpense()">Adicionar</button>
-  <button id="cancelEditBtn" class="secondary-btn" style="display:none" onclick="cancelEdit()">Cancelar edição</button>
+  <div class="card">
+    <h3>Como dividir?</h3>
+    <div class="row">
+      <div>
+        <label for="percentUserA"><?= userConfig.userA ?> (%)</label>
+        <input type="number" id="percentUserA" inputmode="numeric" value="50" min="0" max="100" oninput="syncPercentages('userA')">
+      </div>
+      <div>
+        <label for="percentUserB"><?= userConfig.userB ?> (%)</label>
+        <input type="number" id="percentUserB" inputmode="numeric" value="50" min="0" max="100" oninput="syncPercentages('userB')">
+      </div>
+    </div>
+    <div class="quick-split">
+      <button type="button" onclick="setSplit(50)">50 / 50</button>
+      <button type="button" onclick="setSplit(100)">Só <?= userConfig.userA ?></button>
+      <button type="button" onclick="setSplit(0)">Só <?= userConfig.userB ?></button>
+    </div>
+  </div>
 
-  <button class="spreadsheet-btn" onclick="openSpreadsheet()">Abrir Planilha</button>
-
-  <div class="recent-container" id="recentContainer" style="display:none">
+  <div class="card recent-container" id="recentContainer" style="display:none">
     <h3>Lançados nesta sessão</h3>
     <div id="recentList"></div>
+  </div>
+
+  <div class="action-bar">
+    <div>
+      <button id="cancelEditBtn" class="secondary-btn" style="display:none" onclick="cancelEdit()">Cancelar</button>
+      <button id="submitBtn" onclick="submitExpense()">Adicionar</button>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -571,6 +690,11 @@ window.onload = function() {
       var year = date.getFullYear();
       
       return `${day}/${month}/${year}`;
+    }
+
+function setSplit(percentA) {
+      document.getElementById('percentUserA').value = percentA;
+      document.getElementById('percentUserB').value = 100 - percentA;
     }
 
 function syncPercentages(source) {

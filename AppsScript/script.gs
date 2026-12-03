@@ -14,7 +14,11 @@ function doGet() {
   // CARD_CONFIG lives in cards.local.gs (not committed); the app works without it
   template.cardsJson = toScriptJson(typeof CARD_CONFIG !== 'undefined' ? CARD_CONFIG : []);
 
-  return template.evaluate();
+  // Apps Script serves the page inside an iframe and ignores <meta name="viewport">
+  // in the HTML, so it must be set here for the page to fit phone screens.
+  return template.evaluate()
+    .setTitle(projectConfig.projectName)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 
 var EXPENSE_SHEET_NAME = 'Lista de Despesas';

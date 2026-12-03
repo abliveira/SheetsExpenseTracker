@@ -439,6 +439,10 @@ function submitExpense() {
         showToast("Insira o nome da despesa.");
         return;
       }
+      if (!document.getElementById('subcategory').value) {
+        showToast("Selecione uma subcategoria.");
+        return;
+      }
       if (costCents <= 0) {
         showToast("Insira um custo válido.");
         return;

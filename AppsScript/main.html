@@ -116,6 +116,7 @@
 </style>
 <script>
   var categoryConfig = <?!= categoryConfigJson ?>;
+  var expenseSuggestions = <?!= suggestionsJson ?>;
 </script>
 </head>
 <body>
@@ -142,7 +143,8 @@
   </select>
 
   <label for="expense">Despesa:</label>
-  <input type="text" id="expense">
+  <input type="text" id="expense" list="expenseSuggestions" autocomplete="off" onchange="applySuggestion()">
+  <datalist id="expenseSuggestions"></datalist>
 
   <label for="cost">Custo:</label>
   <input type="text" id="cost" inputmode="numeric" placeholder="0,00" oninput="formatMoneyInput('cost'); updatePaymentSplitIfBothChecked();">
@@ -193,7 +195,52 @@ window.onload = function() {
       setCurrentDate();
       restoreLastCategory();
       updateSubcategories();
+      renderSuggestions();
     };
+
+    function renderSuggestions() {
+      var list = document.getElementById('expenseSuggestions');
+      list.innerHTML = '';
+      expenseSuggestions.forEach(function(s) {
+        var option = document.createElement('option');
+        option.value = s.name;
+        option.label = s.category + (s.subcategory ? ' › ' + s.subcategory : '');
+        list.appendChild(option);
+      });
+    }
+
+    function findSuggestion(name) {
+      var key = name.trim().toLowerCase();
+      for (var i = 0; i < expenseSuggestions.length; i++) {
+        if (expenseSuggestions[i].name.toLowerCase() === key) return expenseSuggestions[i];
+      }
+      return null;
+    }
+
+    function hasOption(select, value) {
+      return Array.prototype.some.call(select.options, function(o) { return o.value === value; });
+    }
+
+    // When the typed name matches a previous expense, reuse its category/subcategory
+    function applySuggestion() {
+      var match = findSuggestion(document.getElementById('expense').value);
+      if (!match) return;
+      var categorySelect = document.getElementById('category');
+      if (!hasOption(categorySelect, match.category)) return;
+      categorySelect.value = match.category;
+      updateSubcategories();
+      var subcategorySelect = document.getElementById('subcategory');
+      if (hasOption(subcategorySelect, match.subcategory)) {
+        subcategorySelect.value = match.subcategory;
+      }
+    }
+
+    function rememberSuggestion(payload) {
+      var key = payload.expense.toLowerCase();
+      expenseSuggestions = expenseSuggestions.filter(function(s) { return s.name.toLowerCase() !== key; });
+      expenseSuggestions.unshift({ name: payload.expense, category: payload.category, subcategory: payload.subcategory });
+      renderSuggestions();
+    }
 
     function showToast(message, type) {
       var toast = document.getElementById('toast');
@@ -505,6 +552,7 @@ function submitExpense() {
           submitBtn.disabled = false;
           submitBtn.textContent = 'Adicionar';
           showToast("Despesa adicionada!", 'success');
+          rememberSuggestion(payload);
           clearForm();
         })
         .withFailureHandler(function(error) {

@@ -35,9 +35,14 @@
       font-size: 20px;
       margin: 0;
     }
-    header img {
-      max-height: 40px;
-      width: auto;
+    .banner {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 260px;
+      object-fit: contain;
+      margin: 0 auto 12px;
+      border-radius: 12px;
     }
     .link-btn {
       width: auto;
@@ -259,11 +264,12 @@
 <body>
   <header>
     <h1><?= projectConfig.projectName ?></h1>
-    <? if (projectConfig.imageUrl) { ?>
-    <img src="<?= projectConfig.imageUrl ?>" alt="" />
-    <? } ?>
     <button type="button" class="link-btn" onclick="openSpreadsheet()">Planilha</button>
   </header>
+
+  <? if (projectConfig.imageUrl) { ?>
+  <img class="banner" src="<?= projectConfig.imageUrl ?>" alt="" />
+  <? } ?>
 
   <div class="card">
     <label for="expense">Despesa</label>

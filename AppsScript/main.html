@@ -90,7 +90,7 @@
     }
 </style>
 <script>
-  var categoryConfig = JSON.parse('<?= categoryConfigJson ?>');
+  var categoryConfig = <?!= categoryConfigJson ?>;
 </script>
 </head>
 <body>
@@ -147,7 +147,7 @@
     </div>
   </div>
 
-  <button onclick="submitExpense()">Adicionar</button>
+  <button id="submitBtn" onclick="submitExpense()">Adicionar</button>
 
   <button class="spreadsheet-btn" onclick="openSpreadsheet()">Abrir Planilha</button>
 
@@ -162,10 +162,7 @@ function setCurrentDate() {
 
 window.onload = function() {
       setCurrentDate();
-      // Directly update subcategories on load with a delay
-      setTimeout(function() {
-        updateSubcategories();
-      }, 500);
+      updateSubcategories();
     };
 
     var selectedCheckbox = null;
@@ -221,28 +218,35 @@ window.onload = function() {
     }
 
     function parseCurrency(value) {
-      return parseFloat(value.replace(',', '.')) || 0;
+      return parseFloat(String(value).replace(',', '.')) || 0;
+    }
+
+    function toCents(value) {
+      return Math.round(parseCurrency(value) * 100);
+    }
+
+    function centsToText(cents) {
+      return (cents / 100).toFixed(2).replace('.', ',');
     }
 
     function updatePaymentDivision(sourceId) {
       formatPaidAmount(sourceId);
 
-      const cost = parseCurrency(getCostValue());
-      if (cost === 0) return;
+      const costCents = toCents(getCostValue());
+      if (costCents === 0) return;
 
       const sourceInput = document.getElementById(sourceId);
       const otherInputId = sourceId === 'userAPaid' ? 'userBPaid' : 'userAPaid';
       const otherInput = document.getElementById(otherInputId);
 
-      let sourceValue = parseCurrency(sourceInput.value);
+      let sourceCents = toCents(sourceInput.value);
 
-      if (sourceValue > cost) {
-        sourceValue = cost;
-        sourceInput.value = cost.toFixed(2).replace('.', ',');
+      if (sourceCents > costCents) {
+        sourceCents = costCents;
+        sourceInput.value = centsToText(costCents);
       }
 
-      const otherValue = cost - sourceValue;
-      otherInput.value = otherValue.toFixed(2).replace('.', ',');
+      otherInput.value = centsToText(costCents - sourceCents);
     }
 
     function formatPaidAmount(id) {
@@ -400,98 +404,99 @@ function togglePaymentDiv() {
     }
 
 function submitExpense() {
-      var paidBy = [];
       var userACheckbox = document.getElementById('userA');
       var userBCheckbox = document.getElementById('userB');
       var bothCheckbox = document.getElementById('both');
-      var userAPaid = document.getElementById('userAPaid').value;
-      var userBPaid = document.getElementById('userBPaid').value;
 
-      if (userACheckbox.checked) {
-        paidBy.push(userACheckbox.value);
-      }
-      if (userBCheckbox.checked) {
-        paidBy.push(userBCheckbox.value);
-      }
-      if (bothCheckbox.checked) {
-        paidBy.push('Both');
-      }
+      var paidBy;
+      if (userACheckbox.checked) paidBy = userACheckbox.value;
+      else if (userBCheckbox.checked) paidBy = userBCheckbox.value;
+      else if (bothCheckbox.checked) paidBy = 'Both';
 
       var dateInput = document.getElementById('expenseDate').value;
-      var formattedDate = formatDate(dateInput);
-      var expense = document.getElementById('expense').value;
-      var cost = document.getElementById('cost').value;
-      var percentUserA = parseInt(document.getElementById('percentUserA').value) / 100; 
-      var percentUserB = parseInt(document.getElementById('percentUserB').value) / 100;
+      var expense = document.getElementById('expense').value.trim();
+      var costCents = toCents(document.getElementById('cost').value);
+      var percentA = Number(document.getElementById('percentUserA').value);
+      var percentB = Number(document.getElementById('percentUserB').value);
 
-      if (expense.trim() === '') {
+      if (!dateInput) {
+        alert("Insira a data da despesa.");
+        return;
+      }
+      if (expense === '') {
         alert("Insira o nome da despesa.");
         return;
       }
-
-      if (cost === '' || cost === '0,00') {
+      if (costCents <= 0) {
         alert("Insira um custo válido.");
         return;
       }
-
-      if (paidBy.length === 0) {
+      if (!paidBy) {
         alert("Selecione quem pagou a despesa.");
         return;
       }
 
+      var userAPaidCents, userBPaidCents;
       if (bothCheckbox.checked) {
-        var userAPaid = parseFloat(document.getElementById('userAPaid').value.replace(',', '.')) || 0;
-        var userBPaid = parseFloat(document.getElementById('userBPaid').value.replace(',', '.')) || 0;
-        var numericCost = parseFloat(cost.replace(',', '.'));
-
-        if (userAPaid === '' || userAPaid === '0,00' || userBPaid === '' || userBPaid === '0,00'){
-          alert("Insira os valores pagos por UserA e UserB.");
+        userAPaidCents = toCents(document.getElementById('userAPaid').value);
+        userBPaidCents = toCents(document.getElementById('userBPaid').value);
+        if (userAPaidCents <= 0 || userBPaidCents <= 0) {
+          alert("Insira os valores pagos por <?= userConfig.userA ?> e <?= userConfig.userB ?>.");
           return;
         }
-        
-        if (Math.abs((userAPaid + userBPaid) - numericCost) > 0.001) {
+        if (userAPaidCents + userBPaidCents !== costCents) {
           alert("A soma dos valores pagos não pode ser diferente do custo total.");
           return;
         }
-      }
-      else {
-        if (userACheckbox.checked) {
-          userAPaid = parseFloat(cost.replace(',', '.'));
-          userBPaid = 0;
-        } else if (userBCheckbox.checked) {
-          userAPaid = 0;
-          userBPaid = parseFloat(cost.replace(',', '.'));
-        }
+      } else if (userACheckbox.checked) {
+        userAPaidCents = costCents;
+        userBPaidCents = 0;
+      } else {
+        userAPaidCents = 0;
+        userBPaidCents = costCents;
       }
 
-      if (userACheckbox.checked && (isNaN(percentUserA) || percentUserA < 0 || percentUserA > 1)) {
-        alert("A porcentagem do Usuário A deve ser um número entre 0 e 100.");
-        return;
-      }
-      if (userBCheckbox.checked && (isNaN(percentUserB) || percentUserB < 0 || percentUserB > 1)) {
-        alert("A porcentagem do Usuário B deve ser um número entre 0 e 100.");
+      if (!Number.isInteger(percentA) || !Number.isInteger(percentB) ||
+          percentA < 0 || percentA > 100 || percentB < 0 || percentB > 100 ||
+          percentA + percentB !== 100) {
+        alert("As porcentagens devem ser números inteiros entre 0 e 100 que somem 100.");
         return;
       }
 
-var payload = {
-        expenseDate: formattedDate,
+      var payload = {
+        expenseDate: formatDate(dateInput),
         expense: expense,
         category: document.getElementById('category').value,
         subcategory: document.getElementById('subcategory').value,
-        cost: cost,
-       percentUserA: percentUserA,
-        percentUserB: percentUserB,
-        paidBy: paidBy.join(', '),
-        userAPaid: userAPaid,
-        userBPaid: userBPaid
+        cost: costCents / 100,
+        percentUserA: percentA / 100,
+        percentUserB: percentB / 100,
+        paidBy: paidBy,
+        userAPaid: userAPaidCents / 100,
+        userBPaid: userBPaidCents / 100
       };
 
-      var isConfirmed = confirm("Deseja realmente adicionar esta despesa?");
-      if (isConfirmed) {
-        google.script.run.addRow(payload);
-        alert("Despesa adicionada!");
-        clearForm();
+      if (!confirm("Deseja realmente adicionar esta despesa?")) {
+        return;
       }
+
+      var submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Salvando...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Adicionar';
+          alert("Despesa adicionada!");
+          clearForm();
+        })
+        .withFailureHandler(function(error) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Adicionar';
+          alert("Erro ao salvar a despesa: " + (error && error.message ? error.message : error));
+        })
+        .addRow(payload);
     }
   </script>
 </body>

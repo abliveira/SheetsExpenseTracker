@@ -306,19 +306,31 @@ window.onload = function() {
       var container = document.getElementById('recentContainer');
       var list = document.getElementById('recentList');
       list.innerHTML = '';
-      container.style.display = recentEntries.length ? 'block' : 'none';
+      var rendered = 0;
 
       recentEntries.forEach(function(entry) {
-        var p = entry.payload;
+        try {
+          renderRecentItem(list, entry);
+          rendered++;
+        } catch (e) {
+          console.error('Falha ao exibir lançamento recente', entry, e);
+          showToast('Erro ao exibir lançamentos recentes: ' + e.message);
+        }
+      });
+      container.style.display = rendered ? 'block' : 'none';
+    }
+
+    function renderRecentItem(list, entry) {
+        var p = entry.payload || {};
         var item = document.createElement('div');
         item.className = 'recent-item' + (entry.id === editingId ? ' editing' : '');
 
         var info = document.createElement('div');
         info.className = 'recent-info';
         var title = document.createElement('div');
-        title.textContent = p.expense + ' · R$ ' + centsToText(Math.round(p.cost * 100));
+        title.textContent = String(p.expense || '') + ' · R$ ' + centsToText(Math.round(Number(p.cost) * 100) || 0);
         var details = document.createElement('small');
-        details.textContent = p.expenseDate + ' · ' + p.category + ' › ' + p.subcategory;
+        details.textContent = [p.expenseDate, p.category, p.subcategory].filter(Boolean).join(' · ');
         info.appendChild(title);
         info.appendChild(details);
 
@@ -335,7 +347,6 @@ window.onload = function() {
         item.appendChild(editBtn);
         item.appendChild(deleteBtn);
         list.appendChild(item);
-      });
     }
 
     function findRecent(id) {

@@ -113,6 +113,46 @@
       opacity: 0.6;
       cursor: wait;
     }
+    .secondary-btn {
+      background-color: #6c757d;
+    }
+    .secondary-btn:hover {
+      background-color: #5a6268;
+    }
+    .recent-container {
+      margin-top: 25px;
+    }
+    .recent-container h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+    .recent-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .recent-item.editing {
+      background-color: #fff8e1;
+    }
+    .recent-info {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px;
+    }
+    .recent-info small {
+      color: #666;
+    }
+    .recent-item button {
+      width: auto;
+      margin-top: 0;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    .recent-item .delete-btn {
+      background-color: #d9534f;
+    }
 </style>
 <script>
   var categoryConfig = <?!= categoryConfigJson ?>;
@@ -177,8 +217,14 @@
   </div>
 
   <button id="submitBtn" onclick="submitExpense()">Adicionar</button>
+  <button id="cancelEditBtn" class="secondary-btn" style="display:none" onclick="cancelEdit()">Cancelar edição</button>
 
   <button class="spreadsheet-btn" onclick="openSpreadsheet()">Abrir Planilha</button>
+
+  <div class="recent-container" id="recentContainer" style="display:none">
+    <h3>Lançados nesta sessão</h3>
+    <div id="recentList"></div>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -196,7 +242,128 @@ window.onload = function() {
       restoreLastCategory();
       updateSubcategories();
       renderSuggestions();
+      loadRecentEntries();
+      renderRecentEntries();
     };
+
+    // ---- Recent entries (this session) ----
+    var MAX_RECENT = 5;
+    var recentEntries = [];
+    var editingId = null;
+
+    function loadRecentEntries() {
+      try { recentEntries = JSON.parse(sessionStorage.getItem('recentEntries')) || []; } catch (e) { recentEntries = []; }
+    }
+
+    function saveRecentEntries() {
+      try { sessionStorage.setItem('recentEntries', JSON.stringify(recentEntries)); } catch (e) {}
+    }
+
+    function renderRecentEntries() {
+      var container = document.getElementById('recentContainer');
+      var list = document.getElementById('recentList');
+      list.innerHTML = '';
+      container.style.display = recentEntries.length ? 'block' : 'none';
+
+      recentEntries.forEach(function(entry) {
+        var p = entry.payload;
+        var item = document.createElement('div');
+        item.className = 'recent-item' + (entry.id === editingId ? ' editing' : '');
+
+        var info = document.createElement('div');
+        info.className = 'recent-info';
+        var title = document.createElement('div');
+        title.textContent = p.expense + ' · R$ ' + centsToText(Math.round(p.cost * 100));
+        var details = document.createElement('small');
+        details.textContent = p.expenseDate + ' · ' + p.category + ' › ' + p.subcategory;
+        info.appendChild(title);
+        info.appendChild(details);
+
+        var editBtn = document.createElement('button');
+        editBtn.textContent = 'Editar';
+        editBtn.onclick = function() { startEdit(entry.id); };
+
+        var deleteBtn = document.createElement('button');
+        deleteBtn.textContent = 'Excluir';
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.onclick = function() { deleteEntry(entry.id); };
+
+        item.appendChild(info);
+        item.appendChild(editBtn);
+        item.appendChild(deleteBtn);
+        list.appendChild(item);
+      });
+    }
+
+    function findRecent(id) {
+      for (var i = 0; i < recentEntries.length; i++) {
+        if (recentEntries[i].id === id) return recentEntries[i];
+      }
+      return null;
+    }
+
+    // dd/mm/yyyy -> yyyy-mm-dd
+    function toInputDate(text) {
+      var parts = text.split('/');
+      return parts[2] + '-' + parts[1] + '-' + parts[0];
+    }
+
+    function fillForm(p) {
+      document.getElementById('expenseDate').value = toInputDate(p.expenseDate);
+      document.getElementById('category').value = p.category;
+      updateSubcategories();
+      document.getElementById('subcategory').value = p.subcategory;
+      document.getElementById('expense').value = p.expense;
+      document.getElementById('cost').value = centsToText(Math.round(p.cost * 100));
+
+      var paidById = p.paidBy === 'Both' ? 'both'
+        : p.paidBy === document.getElementById('userA').value ? 'userA' : 'userB';
+      document.getElementById(paidById).checked = true;
+      togglePaymentDiv();
+      document.getElementById('userAPaid').value = centsToText(Math.round(p.userAPaid * 100));
+      document.getElementById('userBPaid').value = centsToText(Math.round(p.userBPaid * 100));
+
+      document.getElementById('percentUserA').value = Math.round(p.percentUserA * 100);
+      document.getElementById('percentUserB').value = Math.round(p.percentUserB * 100);
+    }
+
+    function setEditMode(id) {
+      editingId = id;
+      document.getElementById('submitBtn').textContent = id ? 'Salvar alterações' : 'Adicionar';
+      document.getElementById('cancelEditBtn').style.display = id ? 'block' : 'none';
+      renderRecentEntries();
+    }
+
+    function startEdit(id) {
+      var entry = findRecent(id);
+      if (!entry) return;
+      fillForm(entry.payload);
+      setEditMode(id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+      clearForm();
+      setEditMode(null);
+    }
+
+    function deleteEntry(id) {
+      var entry = findRecent(id);
+      if (!entry) return;
+      if (!confirm('Excluir "' + entry.payload.expense + '" da planilha?')) return;
+
+      google.script.run
+        .withSuccessHandler(function() {
+          recentEntries = recentEntries.filter(function(e) { return e.id !== id; });
+          saveRecentEntries();
+          if (editingId === id) cancelEdit(); else renderRecentEntries();
+          showToast('Despesa excluída.', 'success');
+        })
+        .withFailureHandler(function(error) {
+          showToast('Erro ao excluir: ' + (error && error.message ? error.message : error));
+        })
+        .deleteRow(id);
+    }
 
     function renderSuggestions() {
       var list = document.getElementById('expenseSuggestions');
@@ -539,28 +706,45 @@ function submitExpense() {
         userBPaid: userBPaidCents / 100
       };
 
-      if (!confirm("Deseja realmente adicionar esta despesa?")) {
+      var isEdit = !!editingId;
+      var editId = editingId;
+      if (!confirm(isEdit ? "Salvar as alterações desta despesa?" : "Deseja realmente adicionar esta despesa?")) {
         return;
       }
 
       var submitBtn = document.getElementById('submitBtn');
+      var idleLabel = submitBtn.textContent;
       submitBtn.disabled = true;
       submitBtn.textContent = 'Salvando...';
 
-      google.script.run
-        .withSuccessHandler(function() {
+      var runner = google.script.run
+        .withSuccessHandler(function(newId) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Adicionar';
-          showToast("Despesa adicionada!", 'success');
+          if (isEdit) {
+            var entry = findRecent(editId);
+            if (entry) entry.payload = payload;
+            showToast("Despesa atualizada!", 'success');
+          } else {
+            recentEntries.unshift({ id: newId, payload: payload });
+            recentEntries = recentEntries.slice(0, MAX_RECENT);
+            showToast("Despesa adicionada!", 'success');
+          }
+          saveRecentEntries();
           rememberSuggestion(payload);
           clearForm();
+          setEditMode(null);
         })
         .withFailureHandler(function(error) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Adicionar';
+          submitBtn.textContent = idleLabel;
           showToast("Erro ao salvar a despesa: " + (error && error.message ? error.message : error));
-        })
-        .addRow(payload);
+        });
+
+      if (isEdit) {
+        runner.updateRow(editId, payload);
+      } else {
+        runner.addRow(payload);
+      }
     }
   </script>
 </body>

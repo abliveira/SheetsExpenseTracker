@@ -18,6 +18,11 @@ var EXPENSE_SHEET_NAME = 'Lista de Despesas';
 var HISTORY_SHEET_NAME = 'Historico de Adição';
 var SUGGESTION_SCAN_ROWS = 1000;
 
+// Column layout (1-based) of the expense sheet
+var COL_ID = 13;          // M: entry id, used to edit/delete
+var COL_UPDATED_BY = 14;  // N
+var COL_UPDATED_AT = 15;  // O
+
 // JSON that can be safely embedded inside a <script> tag
 function toScriptJson(value) {
   return JSON.stringify(value).replace(/</g, '\\u003c');
@@ -69,21 +74,66 @@ function getCurrentUserEmail() {
   }
 }
 
+// Columns A:J, shared by add and edit
+function buildExpenseValues(payload) {
+  return [payload.expenseDate, payload.expense, payload.category, payload.subcategory, payload.cost, payload.paidBy, payload.percentUserA, payload.percentUserB, payload.userAPaid, payload.userBPaid];
+}
+
+function withScriptLock(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Row number of the entry with this id in the expense sheet
+function findRowById(sheet, id) {
+  if (!id) throw new Error('Lançamento sem identificador.');
+  var lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    var cell = sheet.getRange(2, COL_ID, lastRow - 1, 1)
+      .createTextFinder(String(id))
+      .matchEntireCell(true)
+      .findNext();
+    if (cell) return cell.getRow();
+  }
+  throw new Error('Lançamento não encontrado na planilha (pode ter sido apagado ou movido).');
+}
+
 function addRow(payload) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var expenseSheet = getSheetOrThrow(ss, EXPENSE_SHEET_NAME);
   var historySheet = getSheetOrThrow(ss, HISTORY_SHEET_NAME);
 
-  var row = [payload.expenseDate, payload.expense, payload.category, payload.subcategory, payload.cost, payload.paidBy, payload.percentUserA, payload.percentUserB, payload.userAPaid, payload.userBPaid,
-    getCurrentUserEmail(), new Date()];
+  var id = Utilities.getUuid();
+  var row = buildExpenseValues(payload).concat([getCurrentUserEmail(), new Date(), id]);
 
   // Prevent two simultaneous submissions from interleaving rows
-  var lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
+  withScriptLock(function() {
     expenseSheet.appendRow(row);
     historySheet.appendRow(row);
-  } finally {
-    lock.releaseLock();
-  }
+  });
+  return id;
+}
+
+// Edits an entry in the expense sheet. The history sheet keeps the original.
+function updateRow(id, payload) {
+  var sheet = getSheetOrThrow(SpreadsheetApp.getActiveSpreadsheet(), EXPENSE_SHEET_NAME);
+  withScriptLock(function() {
+    var rowNumber = findRowById(sheet, id);
+    var values = buildExpenseValues(payload);
+    sheet.getRange(rowNumber, 1, 1, values.length).setValues([values]);
+    sheet.getRange(rowNumber, COL_UPDATED_BY, 1, 2).setValues([[getCurrentUserEmail(), new Date()]]);
+  });
+}
+
+// Removes an entry from the expense sheet. The history sheet keeps the original.
+function deleteRow(id) {
+  var sheet = getSheetOrThrow(SpreadsheetApp.getActiveSpreadsheet(), EXPENSE_SHEET_NAME);
+  withScriptLock(function() {
+    sheet.deleteRow(findRowById(sheet, id));
+  });
 }

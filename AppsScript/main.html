@@ -23,7 +23,7 @@
       border-radius: 4px;
       box-sizing: border-box;
     }
-    input[type="checkbox"] {
+    input[type="radio"] {
       width: auto;
       margin-right: 5px;
     }
@@ -88,6 +88,31 @@
     .payment-div {
       display: none;
     }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(150%);
+      max-width: 90%;
+      padding: 12px 18px;
+      border-radius: 6px;
+      color: white;
+      font-size: 15px;
+      opacity: 0;
+      transition: transform 0.25s, opacity 0.25s;
+      pointer-events: none;
+      z-index: 1000;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+    .toast.error { background-color: #d9534f; }
+    .toast.success { background-color: #4CAF50; }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
 </style>
 <script>
   var categoryConfig = <?!= categoryConfigJson ?>;
@@ -96,14 +121,16 @@
 <body>
   <div class="title-container">
 <h1><?= projectConfig.projectName ?></h1>
-    <img src="<?= projectConfig.imageUrl ?>" alt="Image" />
+    <? if (projectConfig.imageUrl) { ?>
+    <img src="<?= projectConfig.imageUrl ?>" alt="<?= projectConfig.projectName ?>" />
+    <? } ?>
   </div>
 
 <label for="expenseDate">Data:</label>
   <input type="date" id="expenseDate">
 
 <label for="category">Categoria:</label>
-<select id="category" onchange="updateSubcategories()">
+<select id="category" onchange="saveLastCategory(); updateSubcategories()">
     <? for (var i = 0; i < categoryConfig.length; i++) { ?>
     <option value="<?= categoryConfig[i].name ?>" <? if (i === 0) { ?>selected<? } ?>><?= categoryConfig[i].name ?></option>
     <? } ?>
@@ -118,22 +145,22 @@
   <input type="text" id="expense">
 
   <label for="cost">Custo:</label>
-  <input type="text" id="cost" oninput="formatCurrency(); updatePaymentSplitIfBothChecked();">
+  <input type="text" id="cost" inputmode="numeric" placeholder="0,00" oninput="formatMoneyInput('cost'); updatePaymentSplitIfBothChecked();">
 
   <div class="checkbox-group">
     <label>Pago por:</label>
     <div class="checkboxes">
-      <label><input type="checkbox" id="userA" value="<?= userConfig.userA ?>" onclick="selectOnlyOne(this); togglePaymentDiv()"> <?= userConfig.userA ?></label>
-      <label><input type="checkbox" id="userB" value="<?= userConfig.userB ?>" onclick="selectOnlyOne(this); togglePaymentDiv()"> <?= userConfig.userB ?></label>
-<label><input type="checkbox" id="both" value="Both" onclick="selectOnlyOne(this); togglePaymentDiv();"> Ambos</label>
+      <label><input type="radio" name="paidBy" id="userA" value="<?= userConfig.userA ?>" onchange="togglePaymentDiv()"> <?= userConfig.userA ?></label>
+      <label><input type="radio" name="paidBy" id="userB" value="<?= userConfig.userB ?>" onchange="togglePaymentDiv()"> <?= userConfig.userB ?></label>
+<label><input type="radio" name="paidBy" id="both" value="Both" onchange="togglePaymentDiv()"> Ambos</label>
     </div>
   </div>
 
   <div class="payment-div">
     <label for="userAPaid"><?= userConfig.userA ?> pagou:</label>
-    <input type="text" id="userAPaid" oninput="updatePaymentDivision('userAPaid')">
+    <input type="text" id="userAPaid" inputmode="numeric" oninput="updatePaymentDivision('userAPaid')">
     <label for="userBPaid"><?= userConfig.userB ?> pagou:</label>
-    <input type="text" id="userBPaid" oninput="updatePaymentDivision('userBPaid')">
+    <input type="text" id="userBPaid" inputmode="numeric" oninput="updatePaymentDivision('userBPaid')">
   </div>
 
   <div class="divisao-container">
@@ -151,6 +178,8 @@
 
   <button class="spreadsheet-btn" onclick="openSpreadsheet()">Abrir Planilha</button>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script>
 function setCurrentDate() {
       var today = new Date();
@@ -162,26 +191,36 @@ function setCurrentDate() {
 
 window.onload = function() {
       setCurrentDate();
+      restoreLastCategory();
       updateSubcategories();
     };
 
-    var selectedCheckbox = null;
-
-    function selectOnlyOne(element) {
-      if (selectedCheckbox === element) {
-        element.checked = false;
-        selectedCheckbox = null;
-      } else {
-        if (selectedCheckbox) {
-          selectedCheckbox.checked = false;
-        }
-        element.checked = true;
-        selectedCheckbox = element;
-      }
+    function showToast(message, type) {
+      var toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast show ' + (type || 'error');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(function() {
+        toast.className = 'toast';
+      }, 3500);
     }
 
-    function formatCurrency() {
-      var input = document.getElementById('cost');
+    function saveLastCategory() {
+      try { localStorage.setItem('lastCategory', document.getElementById('category').value); } catch (e) {}
+    }
+
+    function restoreLastCategory() {
+      try {
+        var last = localStorage.getItem('lastCategory');
+        var select = document.getElementById('category');
+        for (var i = 0; i < select.options.length; i++) {
+          if (select.options[i].value === last) { select.selectedIndex = i; break; }
+        }
+      } catch (e) {}
+    }
+
+    function formatMoneyInput(id) {
+      var input = document.getElementById(id);
       var value = input.value.replace(/[^0-9]/g, '');
 
       if (value.length > 2) {
@@ -230,7 +269,7 @@ window.onload = function() {
     }
 
     function updatePaymentDivision(sourceId) {
-      formatPaidAmount(sourceId);
+      formatMoneyInput(sourceId);
 
       const costCents = toCents(getCostValue());
       if (costCents === 0) return;
@@ -247,32 +286,6 @@ window.onload = function() {
       }
 
       otherInput.value = centsToText(costCents - sourceCents);
-    }
-
-    function formatPaidAmount(id) {
-      var input = document.getElementById(id);
-      var value = input.value.replace(/[^0-9]/g, '');
-
-      if (value.length > 2) {
-        value = value.slice(0, -2) + ',' + value.slice(-2);
-      } else if (value.length === 2) {
-        value = '0,' + value;
-      } else if (value.length === 1) {
-        value = '0,0' + value;
-      } else {
-        value = '0,00';
-      }
-
-      if (value.includes(',')) {
-        var parts = value.split(',');
-        parts[0] = parts[0].replace(/^0+/, '');
-        if (parts[0] === '') {
-          parts[0] = '0';
-        }
-        value = parts.join(',');
-      }
-
-      input.value = value;
     }
 
     function formatDate(dataInput) {
@@ -340,7 +353,6 @@ function clearForm() {
       document.getElementById('userA').checked = false;
       document.getElementById('userB').checked = false;
       document.getElementById('both').checked = false;
-      selectedCheckbox = null;
       var paymentDiv = document.querySelector('.payment-div');
       paymentDiv.style.display = 'none';
       document.getElementById('userAPaid').value = '';
@@ -420,19 +432,19 @@ function submitExpense() {
       var percentB = Number(document.getElementById('percentUserB').value);
 
       if (!dateInput) {
-        alert("Insira a data da despesa.");
+        showToast("Insira a data da despesa.");
         return;
       }
       if (expense === '') {
-        alert("Insira o nome da despesa.");
+        showToast("Insira o nome da despesa.");
         return;
       }
       if (costCents <= 0) {
-        alert("Insira um custo válido.");
+        showToast("Insira um custo válido.");
         return;
       }
       if (!paidBy) {
-        alert("Selecione quem pagou a despesa.");
+        showToast("Selecione quem pagou a despesa.");
         return;
       }
 
@@ -441,11 +453,11 @@ function submitExpense() {
         userAPaidCents = toCents(document.getElementById('userAPaid').value);
         userBPaidCents = toCents(document.getElementById('userBPaid').value);
         if (userAPaidCents <= 0 || userBPaidCents <= 0) {
-          alert("Insira os valores pagos por <?= userConfig.userA ?> e <?= userConfig.userB ?>.");
+          showToast("Insira os valores pagos por <?= userConfig.userA ?> e <?= userConfig.userB ?>.");
           return;
         }
         if (userAPaidCents + userBPaidCents !== costCents) {
-          alert("A soma dos valores pagos não pode ser diferente do custo total.");
+          showToast("A soma dos valores pagos não pode ser diferente do custo total.");
           return;
         }
       } else if (userACheckbox.checked) {
@@ -459,7 +471,7 @@ function submitExpense() {
       if (!Number.isInteger(percentA) || !Number.isInteger(percentB) ||
           percentA < 0 || percentA > 100 || percentB < 0 || percentB > 100 ||
           percentA + percentB !== 100) {
-        alert("As porcentagens devem ser números inteiros entre 0 e 100 que somem 100.");
+        showToast("As porcentagens devem ser números inteiros entre 0 e 100 que somem 100.");
         return;
       }
 
@@ -488,13 +500,13 @@ function submitExpense() {
         .withSuccessHandler(function() {
           submitBtn.disabled = false;
           submitBtn.textContent = 'Adicionar';
-          alert("Despesa adicionada!");
+          showToast("Despesa adicionada!", 'success');
           clearForm();
         })
         .withFailureHandler(function(error) {
           submitBtn.disabled = false;
           submitBtn.textContent = 'Adicionar';
-          alert("Erro ao salvar a despesa: " + (error && error.message ? error.message : error));
+          showToast("Erro ao salvar a despesa: " + (error && error.message ? error.message : error));
         })
         .addRow(payload);
     }

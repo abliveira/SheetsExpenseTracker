@@ -10,6 +10,9 @@ function doGet() {
   template.categoryConfig = categoryConfig;
   template.categoryConfigJson = toScriptJson(categoryConfig);
   template.suggestionsJson = toScriptJson(getExpenseSuggestions());
+  template.paymentMethodsJson = toScriptJson(PAYMENT_METHOD_CONFIG);
+  // CARD_CONFIG lives in cards.local.gs (not committed); the app works without it
+  template.cardsJson = toScriptJson(typeof CARD_CONFIG !== 'undefined' ? CARD_CONFIG : []);
 
   return template.evaluate();
 }
@@ -22,6 +25,7 @@ var SUGGESTION_SCAN_ROWS = 1000;
 var COL_ID = 13;          // M: entry id, used to edit/delete
 var COL_UPDATED_BY = 14;  // N
 var COL_UPDATED_AT = 15;  // O
+var COL_PAYMENT_METHOD = 16; // P (Q = card)
 
 // JSON that can be safely embedded inside a <script> tag
 function toScriptJson(value) {
@@ -109,7 +113,11 @@ function addRow(payload) {
   var historySheet = getSheetOrThrow(ss, HISTORY_SHEET_NAME);
 
   var id = Utilities.getUuid();
-  var row = buildExpenseValues(payload).concat([getCurrentUserEmail(), new Date(), id]);
+  var row = buildExpenseValues(payload).concat([
+    getCurrentUserEmail(), new Date(), id,   // K:M
+    '', '',                                  // N:O updated by/at
+    payload.paymentMethod, payload.card      // P:Q
+  ]);
 
   // Prevent two simultaneous submissions from interleaving rows
   withScriptLock(function() {
@@ -127,6 +135,7 @@ function updateRow(id, payload) {
     var values = buildExpenseValues(payload);
     sheet.getRange(rowNumber, 1, 1, values.length).setValues([values]);
     sheet.getRange(rowNumber, COL_UPDATED_BY, 1, 2).setValues([[getCurrentUserEmail(), new Date()]]);
+    sheet.getRange(rowNumber, COL_PAYMENT_METHOD, 1, 2).setValues([[payload.paymentMethod, payload.card]]);
   });
 }
 

@@ -157,6 +157,8 @@
 <script>
   var categoryConfig = <?!= categoryConfigJson ?>;
   var expenseSuggestions = <?!= suggestionsJson ?>;
+  var paymentMethods = <?!= paymentMethodsJson ?>;
+  var cards = <?!= cardsJson ?>;
 </script>
 </head>
 <body>
@@ -196,6 +198,18 @@
       <label><input type="radio" name="paidBy" id="userB" value="<?= userConfig.userB ?>" onchange="togglePaymentDiv()"> <?= userConfig.userB ?></label>
 <label><input type="radio" name="paidBy" id="both" value="Both" onchange="togglePaymentDiv()"> Ambos</label>
     </div>
+  </div>
+
+  <label for="paymentMethod">Método de pagamento:</label>
+  <select id="paymentMethod" onchange="toggleCardSelect()">
+    <option value="">Selecione o método</option>
+  </select>
+
+  <div id="cardGroup" style="display:none">
+    <label for="card">Cartão:</label>
+    <select id="card">
+      <option value="">Selecione o cartão</option>
+    </select>
   </div>
 
   <div class="payment-div">
@@ -242,9 +256,38 @@ window.onload = function() {
       restoreLastCategory();
       updateSubcategories();
       renderSuggestions();
+      renderPaymentOptions();
       loadRecentEntries();
       renderRecentEntries();
     };
+
+    // ---- Payment method ----
+    function addOptions(select, values) {
+      values.forEach(function(value) {
+        var option = document.createElement('option');
+        option.value = value;
+        option.text = value;
+        select.appendChild(option);
+      });
+    }
+
+    function renderPaymentOptions() {
+      addOptions(document.getElementById('paymentMethod'), paymentMethods.map(function(m) { return m.name; }));
+      addOptions(document.getElementById('card'), cards);
+    }
+
+    function methodUsesCard(name) {
+      for (var i = 0; i < paymentMethods.length; i++) {
+        if (paymentMethods[i].name === name) return !!paymentMethods[i].usesCard;
+      }
+      return false;
+    }
+
+    function toggleCardSelect() {
+      var show = cards.length > 0 && methodUsesCard(document.getElementById('paymentMethod').value);
+      document.getElementById('cardGroup').style.display = show ? 'block' : 'none';
+      if (!show) document.getElementById('card').value = '';
+    }
 
     // ---- Recent entries (this session) ----
     var MAX_RECENT = 5;
@@ -322,6 +365,12 @@ window.onload = function() {
       togglePaymentDiv();
       document.getElementById('userAPaid').value = centsToText(Math.round(p.userAPaid * 100));
       document.getElementById('userBPaid').value = centsToText(Math.round(p.userBPaid * 100));
+
+      document.getElementById('paymentMethod').value = p.paymentMethod || '';
+      toggleCardSelect();
+      if (p.card && hasOption(document.getElementById('card'), p.card)) {
+        document.getElementById('card').value = p.card;
+      }
 
       document.getElementById('percentUserA').value = Math.round(p.percentUserA * 100);
       document.getElementById('percentUserB').value = Math.round(p.percentUserB * 100);
@@ -573,6 +622,8 @@ function clearForm() {
       document.getElementById('userBPaid').value = '';
       document.getElementById('percentUserA').value = '50';
       document.getElementById('percentUserB').value = '50';
+      document.getElementById('paymentMethod').value = '';
+      toggleCardSelect();
     }
 
 function togglePaymentDiv() {
@@ -666,6 +717,17 @@ function submitExpense() {
         return;
       }
 
+      var paymentMethod = document.getElementById('paymentMethod').value;
+      var card = document.getElementById('card').value;
+      if (!paymentMethod) {
+        showToast("Selecione o método de pagamento.");
+        return;
+      }
+      if (document.getElementById('cardGroup').style.display !== 'none' && !card) {
+        showToast("Selecione o cartão.");
+        return;
+      }
+
       var userAPaidCents, userBPaidCents;
       if (bothCheckbox.checked) {
         userAPaidCents = toCents(document.getElementById('userAPaid').value);
@@ -703,7 +765,9 @@ function submitExpense() {
         percentUserB: percentB / 100,
         paidBy: paidBy,
         userAPaid: userAPaidCents / 100,
-        userBPaid: userBPaidCents / 100
+        userBPaid: userBPaidCents / 100,
+        paymentMethod: paymentMethod,
+        card: card
       };
 
       var isEdit = !!editingId;

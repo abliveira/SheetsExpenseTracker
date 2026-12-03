@@ -1,0 +1,13 @@
+/**
+ * Personal card list. Not committed to git.
+ * Copy this file to cards.local.gs and edit the list.
+ */
+var CARD_CONFIG = [
+  "Caju",
+  "Nubank",
+  "BB",
+  "BTG",
+  "XP",
+  "Itaú",
+  "Santander"
+];

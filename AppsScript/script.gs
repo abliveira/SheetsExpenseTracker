@@ -11,8 +11,7 @@ function doGet() {
   template.categoryConfigJson = toScriptJson(categoryConfig);
   template.suggestionsJson = toScriptJson(getExpenseSuggestions());
   template.paymentMethodsJson = toScriptJson(PAYMENT_METHOD_CONFIG);
-  // CARD_CONFIG lives in cards.local.gs (not committed); the app works without it
-  template.cardsJson = toScriptJson(typeof CARD_CONFIG !== 'undefined' ? CARD_CONFIG : []);
+  template.cardsJson = toScriptJson(CARD_CONFIG);
 
   // Apps Script serves the page inside an iframe and ignores <meta name="viewport">
   // in the HTML, so it must be set here for the page to fit phone screens.

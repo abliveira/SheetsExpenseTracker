@@ -1,5 +1,9 @@
 /**
- * Configuration file
+ * Configuration file (generic example).
+ *
+ * Your real configuration goes in config.local.gs, with the same structure;
+ * it is not committed (*.local.gs in .gitignore). In Apps Script, use its
+ * content as config.gs.
  */
 
 var PROJECT_CONFIG = {
@@ -17,42 +21,41 @@ var USER_CONFIG = {
 var CATEGORY_CONFIG = [
   {
     name: "Mercado",
-    subcategories: ["Mercado Semanal", "Mercado do Mes", "Mercado de Visitas", "Outros"]
+    subcategories: ["Compras do mês", "Compras da semana", "Outros"]
   },
   {
-    name: "Refeição",
-    subcategories: ["Padaria/Lanchonete", "Restaurante", "Bar", "Delivery", "Feira", "Outros"]
+    name: "Alimentação",
+    subcategories: ["Restaurante", "Delivery", "Lanche", "Outros"]
   },
   {
     name: "Transporte",
-    subcategories: ["Combustível", "Pedágio", "Fretado", "Estacionamento", "Uber", "Manutenção", "Imposto/Multa", "Seguro", "Outros"]
+    subcategories: ["Combustível", "Transporte público", "Aplicativo", "Estacionamento", "Outros"]
   },
   {
-    name: "Contas da Casa",
-    subcategories: ["Aluguel + Condominio", "Luz", "Internet", "Manutenção", "Gás", "Outros"]
-  },
-  {
-    name: "Pet",
-    subcategories: ["Ração", "Areia", "Sachês e Petiscos", "Brinquedos", "Acessórios", "Higiene", "Banho e Tosa", "Vacina", "Remédio", "Consulta", "Procedimento", "Exame", "Hospedagem/Hotel", "Creche", "Outros"]
+    name: "Casa",
+    subcategories: ["Aluguel", "Contas", "Manutenção", "Outros"]
   },
   {
     name: "Lazer",
-    subcategories: ["Streaming", "Parque", "Cinema/Teatro", "Show", "Presentes", "Outros"]
-  },
-  {
-    name: "Aquisição",
-    subcategories: ["Beleza/Cosméticos", "Roupas/Calçados", "Eletrônico", "Livro", "Jogo", "Presentes de casal", "Outros"]
-  },
-  {
-    name: "Aquisição para Casa",
-    subcategories: ["Decoração", "Eletrodoméstico", "Móvel", "Utensílio", "Ferramenta/Peças", "Outros"]
-  },
-  {
-    name: "Viagem",
-    subcategories: ["Estadia", "Passagem", "Combustível", "Pedágio", "Estacionamento", "Ingressos", "Alimentação", "Presentes", "Outros"]
+    subcategories: ["Streaming", "Passeios", "Outros"]
   },
   {
     name: "Saúde",
-    subcategories: ["Farmácia", "Outros"]
+    subcategories: ["Farmácia", "Consulta", "Outros"]
+  },
+  {
+    name: "Outros",
+    subcategories: ["Outros"]
   }
 ];
+
+
+var PAYMENT_METHOD_CONFIG = [
+  { name: "Pix" },
+  { name: "Dinheiro" },
+  { name: "Cartão de Débito", usesCard: true },
+  { name: "Cartão de Crédito", usesCard: true }
+];
+
+// Shown when the payment method has usesCard: true
+var CARD_CONFIG = ["Banco A", "Banco B"];

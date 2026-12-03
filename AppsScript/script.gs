@@ -56,12 +56,26 @@ function getExpenseSuggestions() {
   return suggestions;
 }
 
+/**
+ * E-mail of the person using the app. Only available when the web app is
+ * deployed to run as "User accessing the web app" (or within the same
+ * Google Workspace domain); otherwise Google returns an empty string.
+ */
+function getCurrentUserEmail() {
+  try {
+    return Session.getActiveUser().getEmail() || 'desconhecido';
+  } catch (e) {
+    return 'desconhecido';
+  }
+}
+
 function addRow(payload) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var expenseSheet = getSheetOrThrow(ss, EXPENSE_SHEET_NAME);
   var historySheet = getSheetOrThrow(ss, HISTORY_SHEET_NAME);
 
-  var row = [payload.expenseDate, payload.expense, payload.category, payload.subcategory, payload.cost, payload.paidBy, payload.percentUserA, payload.percentUserB, payload.userAPaid, payload.userBPaid];
+  var row = [payload.expenseDate, payload.expense, payload.category, payload.subcategory, payload.cost, payload.paidBy, payload.percentUserA, payload.percentUserB, payload.userAPaid, payload.userBPaid,
+    getCurrentUserEmail(), new Date()];
 
   // Prevent two simultaneous submissions from interleaving rows
   var lock = LockService.getScriptLock();

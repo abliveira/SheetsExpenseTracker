@@ -131,9 +131,9 @@
 
   <div class="payment-div">
     <label for="userAPaid"><?= userConfig.userA ?> pagou:</label>
-    <input type="text" id="userAPaid" oninput="formatUserAPaidCost()">
+    <input type="text" id="userAPaid" oninput="updatePaymentDivision('userAPaid')">
     <label for="userBPaid"><?= userConfig.userB ?> pagou:</label>
-    <input type="text" id="userBPaid" oninput="formatUserBPaidCost()">
+    <input type="text" id="userBPaid" oninput="updatePaymentDivision('userBPaid')">
   </div>
 
   <div class="divisao-container">
@@ -209,12 +209,33 @@ window.onload = function() {
       input.value = value;
     }
 
-    function formatUserAPaidCost() {
-      formatPaidAmount('userAPaid');
+    function getCostValue() {
+      return document.getElementById('cost').value || '0,00';
     }
 
-    function formatUserBPaidCost() {
-      formatPaidAmount('userBPaid');
+    function parseCurrency(value) {
+      return parseFloat(value.replace(',', '.')) || 0;
+    }
+
+    function updatePaymentDivision(sourceId) {
+      formatPaidAmount(sourceId);
+
+      const cost = parseCurrency(getCostValue());
+      if (cost === 0) return;
+
+      const sourceInput = document.getElementById(sourceId);
+      const otherInputId = sourceId === 'userAPaid' ? 'userBPaid' : 'userAPaid';
+      const otherInput = document.getElementById(otherInputId);
+
+      let sourceValue = parseCurrency(sourceInput.value);
+
+      if (sourceValue > cost) {
+        sourceValue = cost;
+        sourceInput.value = cost.toFixed(2).replace('.', ',');
+      }
+
+      const otherValue = cost - sourceValue;
+      otherInput.value = otherValue.toFixed(2).replace('.', ',');
     }
 
     function formatPaidAmount(id) {
@@ -329,27 +350,9 @@ function togglePaymentDiv() {
         paymentDiv.style.display = 'block';
         if (costValue.length > 0) {
           var numericCost = parseFloat(costValue.replace(',', '.'));
-
-          var userAPaidInput = document.getElementById('userAPaid');
-          var userBPaidInput = document.getElementById('userBPaid');
-
-          var userAPaid = parseFloat(userAPaidInput.value.replace(',', '.')) || 0;
-          var userBPaid = parseFloat(userBPaidInput.value.replace(',', '.')) || 0;
-
-          if (userAPaid + userBPaid > numericCost) {
-            alert("A soma dos valores pagos não pode ser maior que o custo total.");
-            userAPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
-            userBPaidInput.value = (numericCost / 2).toFixed(2).replace('.', ',');
-          }
-
           var half = (numericCost / 2).toFixed(2).replace('.', ',');
-
-          if (userAPaidInput.value === '') {
-            userAPaidInput.value = half;
-          }
-          if (userBPaidInput.value === '') {
-            userBPaidInput.value = half;
-          }
+          document.getElementById('userAPaid').value = half;
+          document.getElementById('userBPaid').value = half;
         }
       } else {
         paymentDiv.style.display = 'none';
@@ -376,10 +379,10 @@ function submitExpense() {
       var userBPaid = document.getElementById('userBPaid').value;
 
       if (userACheckbox.checked) {
-        paidBy.push('UserA');
+        paidBy.push(userACheckbox.value);
       }
       if (userBCheckbox.checked) {
-        paidBy.push('UserB');
+        paidBy.push(userBCheckbox.value);
       }
       if (bothCheckbox.checked) {
         paidBy.push('Both');

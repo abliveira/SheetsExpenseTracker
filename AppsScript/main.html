@@ -118,7 +118,7 @@
   <input type="text" id="expense">
 
   <label for="cost">Custo:</label>
-  <input type="text" id="cost" oninput="formatCurrency()">
+  <input type="text" id="cost" oninput="formatCurrency(); updatePaymentSplitIfBothChecked();">
 
   <div class="checkbox-group">
     <label>Pago por:</label>
@@ -207,6 +207,13 @@ window.onload = function() {
       }
 
       input.value = value;
+    }
+
+    function updatePaymentSplitIfBothChecked() {
+      var bothCheckbox = document.getElementById('both');
+      if (bothCheckbox.checked) {
+        togglePaymentDiv();
+      }
     }
 
     function getCostValue() {
@@ -350,9 +357,31 @@ function togglePaymentDiv() {
         paymentDiv.style.display = 'block';
         if (costValue.length > 0) {
           var numericCost = parseFloat(costValue.replace(',', '.'));
-          var half = (numericCost / 2).toFixed(2).replace('.', ',');
-          document.getElementById('userAPaid').value = half;
-          document.getElementById('userBPaid').value = half;
+          
+          var costInCents = Math.round(numericCost * 100);
+          var userAPaidInCents = Math.ceil(costInCents / 2);
+          var userBPaidInCents = costInCents - userAPaidInCents;
+
+          var userAPaidValue = (userAPaidInCents / 100).toFixed(2).replace('.', ',');
+          var userBPaidValue = (userBPaidInCents / 100).toFixed(2).replace('.', ',');
+          
+          var userAPaidInput = document.getElementById('userAPaid');
+          var userBPaidInput = document.getElementById('userBPaid');
+
+          // Temporarily disable oninput handlers
+          var oninputA = userAPaidInput.getAttribute('oninput');
+          var oninputB = userBPaidInput.getAttribute('oninput');
+          userAPaidInput.removeAttribute('oninput');
+          userBPaidInput.removeAttribute('oninput');
+
+          userAPaidInput.value = userAPaidValue;
+          userBPaidInput.value = userBPaidValue;
+
+          // Restore oninput handlers
+          setTimeout(function() {
+            userAPaidInput.setAttribute('oninput', oninputA);
+            userBPaidInput.setAttribute('oninput', oninputB);
+          }, 0);
         }
       } else {
         paymentDiv.style.display = 'none';
@@ -420,7 +449,7 @@ function submitExpense() {
           return;
         }
         
-        if (userAPaid + userBPaid != numericCost) {
+        if (Math.abs((userAPaid + userBPaid) - numericCost) > 0.001) {
           alert("A soma dos valores pagos não pode ser diferente do custo total.");
           return;
         }

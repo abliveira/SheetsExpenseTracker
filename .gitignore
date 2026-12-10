@@ -1,2 +1,7 @@
 # Personal configuration (card list, etc.)
 *.local.gs
+
+# clasp: links this folder to your own Apps Script project
+.clasp.json
+# Apps Script manifest (deployment settings) of your own project
+AppsScript/appsscript.json

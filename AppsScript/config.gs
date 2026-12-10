@@ -59,3 +59,28 @@ var PAYMENT_METHOD_CONFIG = [
 
 // Shown when the payment method has usesCard: true
 var CARD_CONFIG = ["Banco A", "Banco B"];
+
+/**
+ * App mode
+ *   "shared":     expenses split between userA and userB (default)
+ *   "individual": personal expenses of USER_CONFIG.owner; the split section
+ *                 is hidden and the whole cost is assigned to the owner
+ */
+var APP_MODE = "shared";
+
+// Sheet tabs the app writes to (both use the same column layout)
+var SHEET_CONFIG = {
+  expenses: "Lista de Despesas",
+  history: "Historico de Adição"
+};
+
+/*
+ * Individual mode example:
+ *
+ * var APP_MODE = "individual";
+ * var USER_CONFIG = { userA: "Usuário A", userB: "Usuário B", owner: "Usuário B" };
+ * var SHEET_CONFIG = { expenses: "Gastos Usuário B", history: "Historico Gastos Usuário B" };
+ *
+ * Categories may have an empty subcategories list; the subcategory field is
+ * then hidden and not required.
+ */

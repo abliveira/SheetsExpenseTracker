@@ -8,6 +8,7 @@ function doGet() {
   template.projectConfig = projectConfig;
   template.userConfig = userConfig;
   template.categoryConfig = categoryConfig;
+  template.isIndividual = getAppMode() === 'individual';
   template.categoryConfigJson = toScriptJson(categoryConfig);
   template.suggestionsJson = toScriptJson(getExpenseSuggestions());
   template.paymentMethodsJson = toScriptJson(PAYMENT_METHOD_CONFIG);
@@ -15,7 +16,9 @@ function doGet() {
   template.appConfigJson = toScriptJson({
     userA: userConfig.userA,
     userB: userConfig.userB,
-    sheetUrl: projectConfig.sheetUrl
+    sheetUrl: projectConfig.sheetUrl,
+    mode: getAppMode(),
+    owner: userConfig.owner || ''
   });
 
   // Apps Script serves the page inside an iframe and ignores <meta name="viewport">
@@ -30,8 +33,19 @@ function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
-var EXPENSE_SHEET_NAME = 'Lista de Despesas';
-var HISTORY_SHEET_NAME = 'Historico de Adição';
+// "shared" (default) or "individual"; set APP_MODE in the config
+function getAppMode() {
+  return typeof APP_MODE !== 'undefined' && APP_MODE === 'individual' ? 'individual' : 'shared';
+}
+
+// Sheet tab names; SHEET_CONFIG in the config overrides the defaults
+function getSheetNames() {
+  var config = typeof SHEET_CONFIG !== 'undefined' ? SHEET_CONFIG : {};
+  return {
+    expenses: config.expenses || 'Lista de Despesas',
+    history: config.history || 'Historico de Adição'
+  };
+}
 var SUGGESTION_SCAN_ROWS = 1000;
 
 // Column layout (1-based) of the expense sheet
@@ -58,7 +72,7 @@ function getSheetOrThrow(ss, name) {
  * newest first. Used to autocomplete the expense field.
  */
 function getExpenseSuggestions() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(EXPENSE_SHEET_NAME);
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(getSheetNames().expenses);
   if (!sheet) return [];
   var lastRow = sheet.getLastRow();
   if (lastRow < 2) return [];
@@ -122,8 +136,8 @@ function findRowById(sheet, id) {
 
 function addRow(payload) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var expenseSheet = getSheetOrThrow(ss, EXPENSE_SHEET_NAME);
-  var historySheet = getSheetOrThrow(ss, HISTORY_SHEET_NAME);
+  var expenseSheet = getSheetOrThrow(ss, getSheetNames().expenses);
+  var historySheet = getSheetOrThrow(ss, getSheetNames().history);
 
   var id = Utilities.getUuid();
   var row = buildExpenseValues(payload).concat([
@@ -142,7 +156,7 @@ function addRow(payload) {
 
 // Edits an entry in the expense sheet. The history sheet keeps the original.
 function updateRow(id, payload) {
-  var sheet = getSheetOrThrow(SpreadsheetApp.getActiveSpreadsheet(), EXPENSE_SHEET_NAME);
+  var sheet = getSheetOrThrow(SpreadsheetApp.getActiveSpreadsheet(), getSheetNames().expenses);
   withScriptLock(function() {
     var rowNumber = findRowById(sheet, id);
     var values = buildExpenseValues(payload);
@@ -154,7 +168,7 @@ function updateRow(id, payload) {
 
 // Removes an entry from the expense sheet. The history sheet keeps the original.
 function deleteRow(id) {
-  var sheet = getSheetOrThrow(SpreadsheetApp.getActiveSpreadsheet(), EXPENSE_SHEET_NAME);
+  var sheet = getSheetOrThrow(SpreadsheetApp.getActiveSpreadsheet(), getSheetNames().expenses);
   withScriptLock(function() {
     sheet.deleteRow(findRowById(sheet, id));
   });

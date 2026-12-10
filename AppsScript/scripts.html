@@ -15,7 +15,25 @@ window.onload = function() {
       renderPaymentOptions();
       loadRecentEntries();
       renderRecentEntries();
+      applyModeDefaults();
     };
+
+    // ---- App mode (shared / individual) ----
+    function isIndividualMode() {
+      return appConfig.mode === 'individual';
+    }
+
+    // Individual mode: the owner pays and bears the whole cost by default
+    function applyModeDefaults() {
+      if (isIndividualMode()) {
+        var ownerIsA = appConfig.owner === appConfig.userA;
+        setSplit(ownerIsA ? 100 : 0);
+        document.getElementById(ownerIsA ? 'userA' : 'userB').checked = true;
+        togglePaymentDiv();
+      } else {
+        setSplit(50);
+      }
+    }
 
     // ---- Payment method ----
     function addOptions(select, values) {
@@ -379,6 +397,10 @@ function updateSubcategories() {
           break;
         }
       }
+
+      // Categories without subcategories: hide the field (and don't require it)
+      var hasSubcategories = subcategorySelect.options.length > 1;
+      document.getElementById('subcategoryGroup').style.display = hasSubcategories ? 'block' : 'none';
     }
 
 
@@ -392,10 +414,9 @@ function clearForm() {
       paymentDiv.style.display = 'none';
       document.getElementById('userAPaid').value = '';
       document.getElementById('userBPaid').value = '';
-      document.getElementById('percentUserA').value = '50';
-      document.getElementById('percentUserB').value = '50';
       document.getElementById('paymentMethod').value = '';
       toggleCardSelect();
+      applyModeDefaults();
     }
 
 function togglePaymentDiv() {
@@ -476,7 +497,8 @@ function submitExpense() {
         showToast("Insira o nome da despesa.");
         return;
       }
-      if (!document.getElementById('subcategory').value) {
+      var subcategorySelect = document.getElementById('subcategory');
+      if (subcategorySelect.options.length > 1 && !subcategorySelect.value) {
         showToast("Selecione uma subcategoria.");
         return;
       }

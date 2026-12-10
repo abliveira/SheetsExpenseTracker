@@ -4,5 +4,7 @@
 **/**
 !script.gs
 !main.html
+!styles.html
+!scripts.html
 !config.local.gs
 !appsscript.json

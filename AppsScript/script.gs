@@ -12,12 +12,22 @@ function doGet() {
   template.suggestionsJson = toScriptJson(getExpenseSuggestions());
   template.paymentMethodsJson = toScriptJson(PAYMENT_METHOD_CONFIG);
   template.cardsJson = toScriptJson(CARD_CONFIG);
+  template.appConfigJson = toScriptJson({
+    userA: userConfig.userA,
+    userB: userConfig.userB,
+    sheetUrl: projectConfig.sheetUrl
+  });
 
   // Apps Script serves the page inside an iframe and ignores <meta name="viewport">
   // in the HTML, so it must be set here for the page to fit phone screens.
   return template.evaluate()
     .setTitle(projectConfig.projectName)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+
+// Inserts another HTML file (styles.html, scripts.html) into main.html
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
 var EXPENSE_SHEET_NAME = 'Lista de Despesas';
